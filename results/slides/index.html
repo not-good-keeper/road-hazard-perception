@@ -319,6 +319,19 @@ body.notes aside { display: block; position: absolute; left: 0; right: 0; bottom
 <aside>This is the summary I would use to pick a model for a robot. On a GPU, export to TensorRT matters far more than model size: in PyTorch YOLO26n and YOLO26m both sit near 13 ms because Python overhead dominates at batch 1. On a CPU, size and INT8 matter: the pruned YOLO26m in OpenVINO INT8 is the best accuracy under 50 ms, and YOLO26n is the choice if the budget is 10 ms. YOLO26l was timed in a later session; re-timing YOLO26m in that session gave 14.5 ms and 4.40 ms, so same-session YOLO26l is 1.4× slower in PyTorch and 1.05× slower in TensorRT. YOLO26l was not exported to OpenVINO, so its CPU figure is plain PyTorch.</aside>
 </section>
 
+<section id="fps" class="alt">
+<p class="eyebrow">Frames per second · CPU and GPU</p>
+<h2>89 FPS on the GPU, 19 on a compressed CPU</h2>
+<table class="cmp tight rise" style="--i:1">
+<tr><th style="width:30%">RTX 3060</th><th class="num">mAP50-95</th><th></th><th class="num">FPS end to end</th><th class="num">model only</th></tr>
+<tr><td>YOLO26m PyTorch FP16</td><td class="num">0.574</td><td style="width:38%"><div class="track"><div class="fill cone" style="width:47.1%"></div></div></td><td class="num"><b>47</b></td><td class="num dim">73</td></tr><tr><td>YOLO26m TensorRT FP16</td><td class="num">0.576</td><td style="width:38%"><div class="track"><div class="fill cone" style="width:88.8%"></div></div></td><td class="num"><b>89</b></td><td class="num dim">271</td></tr><tr><td>YOLO26m TensorRT INT8</td><td class="num">0.515</td><td style="width:38%"><div class="track"><div class="fill cone" style="width:99.7%"></div></div></td><td class="num"><b>100</b></td><td class="num dim">423</td></tr><tr><td>30% pruned TensorRT FP16</td><td class="num">0.552</td><td style="width:38%"><div class="track"><div class="fill cone" style="width:93.5%"></div></div></td><td class="num"><b>93</b></td><td class="num dim">334</td></tr><tr><td>YOLO26l TensorRT FP16</td><td class="num">0.554</td><td style="width:38%"><div class="track"><div class="fill cone" style="width:79.2%"></div></div></td><td class="num"><b>79</b></td><td class="num dim">216</td></tr>
+<tr><th>Ryzen 5 5500 (6 cores)</th><th></th><th></th><th></th><th></th></tr>
+<tr><td>YOLO26m PyTorch FP32</td><td class="num">0.576</td><td style="width:38%"><div class="track"><div class="fill barrier" style="width:6.0%"></div></div></td><td class="num"><b>6</b></td><td class="num dim">6</td></tr><tr><td>YOLO26m OpenVINO INT8</td><td class="num">0.556</td><td style="width:38%"><div class="track"><div class="fill barrier" style="width:12.3%"></div></div></td><td class="num"><b>12</b></td><td class="num dim">14</td></tr><tr><td>30% pruned OpenVINO INT8</td><td class="num">0.543</td><td style="width:38%"><div class="track"><div class="fill barrier" style="width:18.7%"></div></div></td><td class="num"><b>19</b></td><td class="num dim">23</td></tr><tr><td>YOLO26n OpenVINO INT8</td><td class="num">0.489</td><td style="width:38%"><div class="track"><div class="fill barrier" style="width:50.9%"></div></div></td><td class="num"><b>51</b></td><td class="num dim">94</td></tr>
+</table>
+<p class="small rise" style="--i:2">Batch 1, median of 200 images · bars: end-to-end FPS, 0–100 · model only excludes pre- and post-processing</p>
+<aside>The assignment asked for FPS on both devices. On the GPU, TensorRT lifts the network itself from 73 to 271 FPS, but end to end every YOLO26m engine levels off near 90 to 100 FPS, because pre- and post-processing in Python then cost more than the network. On the CPU the network is the bottleneck, so compression shows directly: PyTorch manages 6 FPS, OpenVINO INT8 12, and the 30%-pruned INT8 model 19. YOLO26n INT8 reaches 51 FPS end to end, at 0.489 mAP50-95.</aside>
+</section>
+
 <section id="robot" class="dark">
 <p class="eyebrow">Deployment</p>
 <h2>On a robot: one command, JSON out</h2>

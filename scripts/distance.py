@@ -29,6 +29,9 @@ from pathlib import Path
 
 import yaml
 
+# Text drawn on each box, in the "Cone, 1.5m" form the assignment asks for.
+LABELS = {"traffic_cone": "Cone", "barrier": "Barrier", "stop_sign": "Stop Sign"}
+
 # Nominal physical heights (metres) of the box each class is labelled with.
 # Override them in the camera YAML (`object_heights_m`) for your own objects.
 DEFAULT_HEIGHTS_M = {
@@ -163,7 +166,8 @@ def run_demo(weights: str, source: str, camera_yaml: Path, out: Path, conf: floa
                 continue
             x1, y1, x2, y2 = map(int, box)
             col = colours.get(name, (80, 200, 80))
-            big, small = "{:.1f} m".format(est["z_m"]), " +/-{:.1f}".format(est["sigma_m"])
+            big = "{}, {:.1f}m".format(LABELS.get(name, name), est["z_m"])
+            small = " +/-{:.1f}".format(est["sigma_m"])
             fs = (0.7 if est["z_m"] < 25 else 0.5) * max(scale, 0.5) * 1.3
             (bw, bh), base = cv2.getTextSize(big, font, fs, 1)
             (sw, _), _ = cv2.getTextSize(small, font, fs * 0.6, 1)

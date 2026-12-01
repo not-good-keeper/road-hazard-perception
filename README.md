@@ -29,6 +29,8 @@ Everything ran on one desktop in about 48 hours: an RTX 3060 (12 GB), a six-core
 - **CPU deployment:** the 30%-pruned YOLO26m in OpenVINO INT8 runs in 44 ms per image against 158 ms for PyTorch FP32
   (3.6× faster). The file shrinks from 42 MB to 12.7 MB and mAP50-95 goes from 0.576 to 0.543. YOLO26n in INT8 runs in
   10.6 ms and fits in 3.2 MB.
+- **FPS:** YOLO26m runs at 89 FPS end to end in TensorRT FP16 on the GPU, and the pruned INT8 model at 19 FPS on the
+  CPU (6 FPS before compression). Full table under [Frames per second](#frames-per-second-on-cpu-and-gpu).
 - **Distance:** each detection gets a range estimate with a ±1σ band, made by fusing two pinhole-camera estimates. No
   dataset I used has ground-truth range, so these are model-based estimates, not validated measurements.
 
@@ -167,6 +169,33 @@ YOLO26l weights size is for the checkpoint with the optimiser state removed; the
 [`results/benchmark/benchmark.md`](results/benchmark/benchmark.md) and
 [`results/benchmark_large/benchmark.md`](results/benchmark_large/benchmark.md).
 
+### Frames per second on CPU and GPU
+
+The assignment asks for FPS on both devices, so here are the same measurements as frame rates. "Model only" is
+1000 divided by the median inference time. "End to end" also includes image loading, letterboxing and box decoding,
+which is what a robot's control loop would see from a single Python process at batch 1.
+
+| Variant | Device | mAP50-95 | FPS, model only | FPS, end to end |
+|---|---|---|---|---|
+| YOLO26m, PyTorch FP16 | RTX 3060 | 0.574 | 73 | 47 |
+| YOLO26m, TensorRT FP16 | RTX 3060 | 0.576 | 271 | 89 |
+| YOLO26m, TensorRT INT8 | RTX 3060 | 0.515 | 423 | 100 |
+| 30% pruned, TensorRT FP16 | RTX 3060 | 0.552 | 334 | 93 |
+| YOLO26n, TensorRT INT8 | RTX 3060 | 0.475 | 410 | 98 |
+| YOLO26l, PyTorch FP16 | RTX 3060 | 0.550 | 48 | 35 |
+| YOLO26l, TensorRT FP16 | RTX 3060 | 0.554 | 216 | 79 |
+| YOLO26m, PyTorch FP32 | Ryzen 5 5500 | 0.576 | 6 | 6 |
+| YOLO26m, OpenVINO FP32 | Ryzen 5 5500 | 0.575 | 6 | 5 |
+| YOLO26m, OpenVINO INT8 | Ryzen 5 5500 | 0.556 | 14 | 12 |
+| 30% pruned, OpenVINO INT8 | Ryzen 5 5500 | 0.543 | 23 | 19 |
+| YOLO26n, OpenVINO INT8 | Ryzen 5 5500 | 0.489 | 94 | 51 |
+| YOLO26l, PyTorch FP32 | Ryzen 5 5500 | 0.550 | 5 | 5 |
+
+On the GPU, TensorRT gives 3.7× the model-only frame rate of PyTorch for YOLO26m, but end-to-end rates level off near
+90–100 FPS for YOLO26m and the smaller engines, because preprocessing and decoding on the CPU then take longer than the network itself.
+On the CPU the network dominates, so compression shows up directly: the 30%-pruned YOLO26m in OpenVINO INT8 runs at
+19 FPS end to end against 6 FPS for PyTorch FP32, and YOLO26n INT8 reaches 51 FPS.
+
 ### How low can the weights go? INT8 to 2-bit
 
 The INT8 runs above quantize weights and activations together, so I could not tell which part caused the loss. To
@@ -251,6 +280,10 @@ height. I did not have measured object heights, so cone (0.90 m) and barrier (1.
 by about 28,000 labelled boxes under that same calibration (`scripts/calibrate_heights.py`). They are consistent with
 the camera model but not independently measured. The stop-sign height is the 0.75 m sign face. None of the 100,000
 BDD100K label files carries camera intrinsics, so I did not use BDD100K for distance.
+
+Each box is labelled in the form the assignment asks for, for example `Cone, 15.1m +/-1.3`. In crowded frames the
+labels of far objects that would overlap a nearer label are skipped; every detection, labelled or not, is written to
+`results/distance_demo/distances.csv`.
 
 **Limits.** No dataset here has ground-truth range, so I cannot report a distance error. The method also assumes flat
 ground and a level camera; a pitching robot moves the horizon row and biases the ground-plane estimate. For a
@@ -346,6 +379,9 @@ Datasets, checkpoints and training runs are too large for Git and are not includ
   one name, which probably limits recall more than the model does.
 - **The stop-sign test set is mostly COCO.** Only 112 validation boxes come from road scenes, so the stop-sign score
   says more about general photographs than about a robot's view.
+- **I did not attempt the optional extras** (stereo disparity, a bird's-eye homography, optical-flow tracking). The
+  ground-plane distance model already contains the camera geometry a bird's-eye warp would need, so that is the one I
+  would add first.
 
 ## Licences
 
