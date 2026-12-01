@@ -21,9 +21,9 @@ Everything ran on one desktop in about 48 hours: an RTX 3060 (12 GB), a six-core
   instead of 3.4.
 - **Pruning:** removing half of the individual weights and fine-tuning for 8 epochs kept mAP50-95 at 0.574. Removing
   30% of the channels cut compute from 75.0 to 43.7 GFLOPs and cost 2.5 points.
-- **Quantization:** INT8 *weights* cost nothing (0.576 → 0.575). Most of the INT8 loss I measured comes from
-  quantizing *activations*, and it depends heavily on the toolkit: OpenVINO lost 2 points, ONNX Runtime 4.5 and
-  TensorRT 6. Below 8 bits, INT4 (4-bit) weights collapse to 0.196 unless the first convolution and the head stay at 8 bits,
+- **Quantization:** INT8 *weights* cost nothing (0.576 → 0.575), so most of the INT8 loss I measured appears to come
+  from quantizing *activations*. It depends heavily on the toolkit: OpenVINO lost 2 points, ONNX Runtime 4.5 and
+  TensorRT 6. Below 8 bits, INT4 weights collapse to 0.196 unless the first convolution and the head stay at 8 bits,
   which recovers 0.476. Three short epochs of quantization-aware training then lift the INT4 model to **0.563**,
   1.3 points below full precision, in 10.3 MB of packed weights instead of 40.7. 2-bit weights fail completely.
 - **CPU deployment:** the 30%-pruned YOLO26m in OpenVINO INT8 runs in 44 ms per image against 158 ms for PyTorch FP32
@@ -60,7 +60,8 @@ in `results/figures/pseudo_label_stop_signs_sample.jpg`.
 
 ## Transfer learning
 
-All runs used 640-px input, batch 16 and 30 epochs on the target set. Per-class columns are mAP50-95.
+All runs used 640-px input, batch 16 and 30 epochs on the target set, except YOLO26l (batch 8,
+stopped at epoch 24). Per-class columns are mAP50-95.
 
 | Model and starting point | mAP50 | mAP50-95 | Cone | Barrier | Stop sign | Train time |
 |---|---|---|---|---|---|---|
@@ -85,8 +86,8 @@ What I take from this:
   last GPU hours of the project, ran in Ultralytics' time-budget mode, and I stopped it at epoch 24 of roughly 35 to
   meet the deadline, before its learning rate had finished decaying. Even so, at epoch 24 it was about one point
   behind where YOLO26m (COCO start) stood at the same epoch (0.550 against 0.561), so I have no evidence that the
-  larger model would have pulled ahead on this data. I did not record a clean latency figure for it: its benchmark
-  ran while another job was using the GPU.
+  larger model would have pulled ahead on this data. It is also slower: 4.64 ms against 4.40 ms for YOLO26m in
+  TensorRT FP16, timed in the same session (see [Every model at a glance](#every-model-at-a-glance)).
 - Distillation with Ultralytics' default settings did not help. The distilled nano finished 0.8 points below the
   plain one. I did not tune the distillation weight or train longer, so this is a result for the defaults, not a
   verdict on distillation.
@@ -161,8 +162,8 @@ batch size Python and kernel-launch overhead dominate, so on a GPU the export ru
 | YOLO26m, INT4 weights after QAT | 21.8M | 75.0 | 10.3 MB packed | 0.563 | not timed | not timed | not timed | +1.6 h QAT |
 
 All latencies are the median model-inference time at batch 1 over the same 200 validation images, on an RTX 3060
-and a Ryzen 5 5500. The INT4 row has no timings because no runtime on this machine executes INT4 convolutions; its size is the
-packed 4-bit weights. The YOLO26l row was timed in a later session with the GPU otherwise idle. Re-timing YOLO26m in
+and a Ryzen 5 5500. The INT4 row has no timings because no runtime on this machine executes INT4 convolutions; its size is
+the packed 4-bit weights. The YOLO26l row was timed in a later session with the GPU otherwise idle. Re-timing YOLO26m in
 that same session gave 14.5 ms in PyTorch and 4.40 ms in TensorRT, so the figures drift by up to 0.7 ms between
 sessions. Against those same-session numbers, YOLO26l is 1.4× slower than YOLO26m in PyTorch and 1.05× slower in
 TensorRT, with 1.25× the FLOPs. Its TensorRT FP16 engine scores 0.554, against 0.550 for the PyTorch checkpoint. The
@@ -194,7 +195,8 @@ which is what a robot's control loop would see from a single Python process at b
 | YOLO26l, PyTorch FP32 | Ryzen 5 5500 | 0.550 | 5 | 5 |
 
 On the GPU, TensorRT gives 3.7× the model-only frame rate of PyTorch for YOLO26m, but end-to-end rates level off near
-90–100 FPS for YOLO26m and the smaller engines, because preprocessing and decoding on the CPU then take longer than the network itself.
+90–100 FPS for YOLO26m and the smaller engines, because preprocessing and decoding on the CPU then take longer than
+the network itself.
 On the CPU the network dominates, so compression shows up directly: the 30%-pruned YOLO26m in OpenVINO INT8 runs at
 19 FPS end to end against 6 FPS for PyTorch FP32, and YOLO26n INT8 reaches 51 FPS.
 
@@ -205,9 +207,10 @@ separate them, and to see how far the weights alone can be pushed, `scripts/quan
 convolution's weights to a signed b-bit grid with one scale per output channel. It picks each channel's clipping range
 to minimise rounding error, keeps activations in floating point, and scores the result with the normal validator.
 Batch-norm is folded into the convolutions first, as a deployment runtime would do. This is simulated quantization:
-it measures accuracy and storage, not speed, because nothing on this machine runs INT4 or 2-bit convolutions (TensorRT and OpenVINO offer 4-bit weights for the matrix
-multiplies in language models, not for convolutions). No
-model was retrained.
+it measures accuracy and storage, not speed, because nothing on this machine runs INT4 or 2-bit convolutions
+(TensorRT and OpenVINO offer 4-bit weights for the matrix multiplies in language models, not for convolutions). Every
+row except the last is plain rounding of the trained weights; the last row is the quantization-aware model described
+below.
 
 | Weight bits | YOLO26m | YOLO26m, first conv and head at 8 bits | 30% pruned | 30% pruned, first conv and head at 8 bits | YOLO26n | Packed size, YOLO26m |
 |---|---|---|---|---|---|---|
@@ -217,18 +220,19 @@ model was retrained.
 | 4 | 0.196 | **0.476** | 0.189 | **0.473** | 0.140 | 10.3 MB |
 | 3 | 0.011 | 0.111 | – | – | – | 7.7 MB |
 | 2 (ternary) | 0.000 | 0.000 | 0.000 | 0.000 | 0.000 | 5.2 MB |
-| 4, after quantization-aware training | 0.336 | **0.563** | – | – | – | 10.3 MB |
+| 4, after quantization-aware training (see below) | 0.336 | **0.563** | – | – | – | 10.3 MB |
 
 ![mAP50-95 against weight bit width](results/figures/lowbit.png)
 
 What this shows:
 
 - **8-bit weights are free** on all three models (at most 0.001 lost). The 2 to 6 points lost by the real INT8
-  runtimes must therefore come from quantizing activations, which is where calibration quality matters.
+  runtimes therefore most likely come from quantizing activations, which is where calibration quality matters. The
+  runtimes' own weight schemes may differ from mine, so this experiment narrows the cause rather than proving it.
 - **INT4 is the cliff.** With every layer at 4 bits, YOLO26m keeps only 0.196, and cones and barriers fall to about
   0.05 while stop signs hold 0.50. Keeping just the first convolution and the head's final prediction layers at 8 bits,
   under 0.1% of the weights, brings it back to 0.476. The 30%-pruned model behaves the same way and lands at 0.473 in
-  6.2 MB of packed weights, against 42 MB for the original checkpoint.
+  6.2 MB of packed weights, against 40.7 MB for the unpruned model at 16 bits.
 - **YOLO26n does not get the same rescue** (0.140 → 0.145). My guess is that its narrow layers have too few channels
   to absorb 4-bit rounding anywhere, but I have not tested that.
 - **2-bit weights destroy every model**, with or without 8-bit edges, without retraining.
@@ -254,8 +258,8 @@ Three things stand out. First, the fine-tuned network has stopped being a good f
 left unrounded it scores 0.419, because it has adapted to the 4-bit grid. Second, it only recovers when the layers
 keep the bit widths it trained with; rounding the first conv and head to 4 bits as well gives 0.336. Third, the
 comparison against 0.476 is not perfectly controlled, because the QAT model also got three extra epochs of training.
-Those extra epochs are unlikely to explain an 8.7-point gain on a model that had already converged, but I did not run
-the matching full-precision fine-tune to rule it out. As with the rest of this section, the numbers describe accuracy
+The first point argues against the extra epochs being the explanation: they made the full-precision model worse
+(0.576 to 0.419), not better. I still did not run the matching full-precision fine-tune that would rule it out. As with the rest of this section, the numbers describe accuracy
 and storage; I have no INT4 convolution kernel to time.
 
 ### Distillation
@@ -263,6 +267,21 @@ and storage; I have no INT4 convolution kernel to time.
 I used Ultralytics 8.4's built-in distillation (`distill_model=`), with the best YOLO26m as teacher and YOLO26n as
 student, for 30 epochs. The student reached 0.486 against 0.494 for the same nano trained without a teacher. See the
 note under transfer learning.
+
+### Lightweight backbones
+
+The assignment lists swapping to a lightweight backbone as a third option. What I tested is the smallest model in
+the same family: YOLO26n is the YOLO26 design scaled down in depth and width, with 2.5M parameters and 6.0 GFLOPs
+against 21.8M and 75.0 for YOLO26m. Starting from its COCO weights it reached 0.494 mAP50-95 (0.574 for YOLO26m), and
+in OpenVINO INT8 it runs at 10.6 ms per image on the CPU, 51 FPS end to end. Distilling YOLO26m into it did not help
+with default settings.
+
+I did not build a detector around a custom mobile backbone such as MobileNetV3, EfficientNet-Lite or GhostNet.
+Ultralytics can load one through a model YAML, but no COCO-trained detector exists for that combination, so the neck
+and head would start from random weights. My from-scratch run shows what that costs on this data: a YOLO26m without
+pretraining finished 8.6 points below the COCO-initialised one after the same 30 epochs. A custom backbone would
+therefore need a longer schedule than I had, and to be worth it would have to beat YOLO26n's 0.489 at 10.6 ms in
+OpenVINO INT8 on this CPU. That comparison is the experiment I would run next on the backbone side.
 
 ## Distance estimation
 
@@ -304,7 +323,8 @@ hazard first, and loads any exported variant (`.pt`, TensorRT `.engine`, `.onnx`
 
 ```powershell
 python scripts/run_robot.py --weights runs/target/m_bdd/weights/best.pt --source 0 --show
-# {"frame": 12, "t_ms": 9.8, "hazards": [{"cls": "traffic_cone", "conf": 0.91, "z_m": 7.4, "sigma_m": 0.5, "x_m": -1.2, ...}]}
+# output format, one line per frame (values illustrative):
+# {"frame": 12, "t_ms": ..., "hazards": [{"cls": "traffic_cone", "conf": ..., "z_m": ..., "sigma_m": ..., "x_m": ...}]}
 ```
 
 ## Reproducing the work
@@ -341,8 +361,10 @@ bash scripts/run_phase2.sh        # pruning, exports, distillation, benchmarks, 
 bash scripts/run_large.sh         # YOLO26l on whatever time remains before STOP_AT
 python scripts/quantize_lowbit.py --weights runs/target/m_bdd/weights/best.pt --name base \
     --data data/processed/target_yolo/data.yaml --bits 8 6 4 3 2 --mixed 4 3 2
-python scripts/qat.py --weights runs/target/m_bdd/weights/best.pt --data data/processed/target_yolo/data.yaml \n    --bits 4 --keep-edges --epochs 3 --fraction 0.6 --name base_w4_mixed
-python scripts/quantize_lowbit.py --weights runs/qat/base_w4_mixed/weights/last.pt --name qat \n    --data data/processed/target_yolo/data.yaml --bits 4 --mixed 4
+python scripts/qat.py --weights runs/target/m_bdd/weights/best.pt --data data/processed/target_yolo/data.yaml \
+    --bits 4 --keep-edges --epochs 3 --fraction 0.6 --name base_w4_mixed
+python scripts/quantize_lowbit.py --weights runs/qat/base_w4_mixed/weights/last.pt --name qat \
+    --data data/processed/target_yolo/data.yaml --bits 4 --mixed 4
 python scripts/make_figures.py
 ```
 
@@ -375,7 +397,7 @@ Datasets, checkpoints and training runs are too large for Git and are not includ
 - **Distance is unvalidated.** The next step is to record a few hundred frames with a tape-measured cone at known
   ranges and report the error against range.
 - **Low-bit quantization is simulated.** I measured the accuracy of INT4 and 2-bit weights, but nothing on this
-  machine runs 4-bit convolutions, so there is no latency number for them. Quantization-aware training brought 4-bit
+  machine runs INT4 convolutions, so there is no latency number for them. Quantization-aware training brought INT4
   to within 1.3 points of full precision; trying it at 3 and 2 bits, and quantizing activations during training too,
   are the next experiments.
 - **Barriers are the weakest class** (0.462). The nuImages label covers jersey barriers, fences and plastic walls under

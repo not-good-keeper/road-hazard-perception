@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Sequential GPU job queue for the whole showcase. Safe to re-run: a job whose
+# Sequential GPU job queue for the whole project. Safe to re-run: a job whose
 # output already exists is skipped, so an interrupted queue resumes where it stopped.
 #
 #   bash scripts/run_pipeline.sh            # everything

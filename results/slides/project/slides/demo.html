@@ -1,5 +1,5 @@
 <section id="demo" class="dark">
 <img class="full" src="/_blob/eb5b0ddd9068463bfe745f663e5f9317" alt="Held-out nuImages frame with detected hazards, each labelled with distance and uncertainty">
-<p class="caption rise">The best model on a frame it never saw in training. Nearest hazards claim label space first, and the ±1σ band widens with range.</p>
-<aside>Rendered by scripts/distance.py with the COCO → BDD100K → target model. Labels are placed nearest-first so the objects that matter most to a robot are never hidden.</aside>
+<p class="caption rise">The best model on a frame it never saw in training. Each box reads like “Cone, 5.5m” with its ±1σ band, which widens with range.</p>
+<aside>Rendered by scripts/distance.py with the COCO → BDD100K → target model. Labels are placed nearest-first, so when two would overlap the nearer object keeps its label. Every detection, labelled or not, is also written to distances.csv.</aside>
 </section>
