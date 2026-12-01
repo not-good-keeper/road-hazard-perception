@@ -1,0 +1,24 @@
+{
+  "mode": "unstructured",
+  "ratio": null,
+  "sparsity": 0.5,
+  "before": {
+    "params_M": 21.777514,
+    "gflops": 74.4235312,
+    "nonzero_params_M": 21.777502
+  },
+  "after": {
+    "params_M": 21.777514,
+    "gflops": 74.4235312,
+    "nonzero_params_M": 10.920605
+  },
+  "no_finetune": {
+    "mAP50": 0.807037155331877,
+    "mAP50_95": 0.5358446934983007
+  },
+  "finetuned": {
+    "mAP50": 0.8286310870284876,
+    "mAP50_95": 0.5764895215086346
+  },
+  "finetuned_weights": "D:\\eric robotics\\runs\\prune\\unstructured_0.50\\weights\\best.pt"
+}

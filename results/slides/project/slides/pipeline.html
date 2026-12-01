@@ -1,0 +1,13 @@
+<section id="pipeline" class="dark">
+<p class="eyebrow">Pipeline</p>
+<h2>One pipeline, six techniques</h2>
+<div class="grid3">
+<div class="card rise" style="--i:1"><p class="step">01</p><h3>Transfer learning</h3><p class="note">COCO weights, then BDD100K driving scenes, then our three classes</p></div>
+<div class="card rise" style="--i:2"><p class="step">02</p><h3>Structured pruning</h3><p class="note">Remove 30% or 50% of channels, then fine-tune</p></div>
+<div class="card rise" style="--i:3"><p class="step">03</p><h3>Sparsity</h3><p class="note">Zero the 50% smallest weights and keep them at zero while retraining</p></div>
+<div class="card rise" style="--i:4"><p class="step">04</p><h3>Distillation</h3><p class="note">YOLO26m teaches the 8× smaller YOLO26n</p></div>
+<div class="card rise" style="--i:5"><p class="step">05</p><h3>INT8 quantization</h3><p class="note">TensorRT on the GPU; ONNX Runtime and OpenVINO on the CPU</p></div>
+<div class="card rise" style="--i:6"><p class="step">06</p><h3>Distance</h3><p class="note">Pinhole geometry from one camera, two estimates fused</p></div>
+</div>
+<aside>All six run unattended in one queue on a single RTX 3060. Each stage skips work already done, so a failure can be fixed and rerun without losing results.</aside>
+</section>

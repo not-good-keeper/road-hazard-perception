@@ -1,0 +1,22 @@
+# Datasets, checkpoints, exports and raw training runs are too large for Git
+data/
+weights/
+runs/
+logs/
+logs_*.txt
+*.pt
+*.engine
+*.onnx
+
+# Local environment and tooling
+.venv/
+.tools/
+*.log
+__pycache__/
+*.py[cod]
+
+# Personal working notes, not part of the submission
+HANDOFF.md
+HANDOFF.pdf
+scripts/render_handoff_pdf.py
+results/slides/preview_*.html

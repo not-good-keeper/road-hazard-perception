@@ -1,0 +1,10 @@
+<section id="distance" class="dark">
+<p class="eyebrow">Distance</p>
+<h2>Distance from one camera</h2>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:32px">
+<div class="card rise" style="--i:1"><h3>Known object height</h3><p class="formula">Z = f · H / h</p><p class="note">Calibrated heights from 28,203 labelled boxes: cone 0.90 m, barrier 1.12 m. Works for every class.</p></div>
+<div class="card rise" style="--i:2"><h3>Flat ground plane</h3><p class="formula">Z = f · h_cam / (y_bottom − c_y)</p><p class="note">Camera 1.5 m above a flat road. Cones and barriers only, since stop signs sit on posts.</p></div>
+</div>
+<p class="lede rise" style="--i:3">Each estimate carries its own error model. Weighting by inverse variance gives one distance with a ±1σ band that widens with range. On validation the two estimates disagree by about 27% for cones and 17% for barriers, and the report shows that rather than hiding it.</p>
+<aside>Focal length and principal point are the published nuScenes front-camera intrinsics, because these frames came from that camera. Mount height is a stated assumption. No dataset here has per-object range ground truth, so these are calibrated estimates, not validated measurements. A template config is ready for the robot’s own camera.</aside>
+</section>

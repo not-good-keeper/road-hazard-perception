@@ -1,0 +1,276 @@
+# Road hazard detection and distance estimation
+
+**Nethi Kushala Kumar** · ERIC Robotics machine-learning assignment · 30 November to 2 December 2026
+
+I trained a camera detector for three hazards a ground robot should not drive into: **traffic cones, barriers and
+stop signs**. It estimates how far away each one is from a single camera, and I then compressed it so it runs on a CPU.
+The work covers transfer learning, training from scratch, knowledge distillation, structured and unstructured
+pruning, and quantization from INT8 down to 2-bit weights. Every model was scored on the same 3,512 validation images
+and timed on the same machine.
+
+Everything ran on one desktop in about 48 hours: an RTX 3060 (12 GB), a six-core Ryzen 5 5500 and 32 GB of RAM.
+
+![Detections with estimated distances on a nuImages validation frame](results/distance_demo/nu_val_001222.jpg)
+
+## Results in brief
+
+- **Best detector:** YOLO26m initialised from COCO, adapted on 20,000 BDD100K driving frames, then fine-tuned on my
+  target set. It scores mAP50 0.829 and mAP50-95 0.574.
+- **Pretraining matters more than size.** A COCO-initialised YOLO26n with 2.5M parameters beat a YOLO26m trained from
+  random weights with 21.8M (mAP50-95 0.494 against 0.482). Both trained for 30 epochs; the nano took 1.3 hours
+  instead of 3.4.
+- **Pruning:** removing half of the individual weights and fine-tuning for 8 epochs kept mAP50-95 at 0.574. Removing
+  30% of the channels cut compute from 75.0 to 43.7 GFLOPs and cost 2.5 points.
+- **Quantization:** INT8 *weights* cost nothing (0.576 → 0.575). Most of the INT8 loss I measured comes from
+  quantizing *activations*, and it depends heavily on the toolkit. OpenVINO lost 2 points, ONNX Runtime 4.5 and
+  TensorRT 6.
+- **CPU deployment:** the 30%-pruned YOLO26m in OpenVINO INT8 runs in 44 ms per image against 158 ms for PyTorch FP32
+  (3.6× faster). The file shrinks from 42 MB to 12.7 MB and mAP50-95 goes from 0.576 to 0.543. YOLO26n in INT8 runs in
+  10.6 ms and fits in 3.2 MB.
+- **Distance:** each detection gets a range estimate with a ±1σ band, made by fusing two pinhole-camera estimates. No
+  dataset I used has ground-truth range, so these are model-based estimates, not validated measurements.
+
+The full benchmark is in [`results/benchmark/benchmark.md`](results/benchmark/benchmark.md), and
+[`results/report.html`](results/report.html) has the interactive charts. The slides are in
+[`results/slides/`](results/slides/).
+
+## The data, and two decisions I had to make
+
+| Role | Dataset | What I used |
+|---|---|---|
+| Driving-domain adaptation | BDD100K (2018 labels) | A fixed 20,000-image subset with its 10 road classes |
+| Cones and barriers | nuImages front camera ([Hugging Face export](https://huggingface.co/datasets/mviola/nuImages-cam-front)) | `movable_object.trafficcone` and `movable_object.barrier`; 13,187 train and 3,249 val images |
+| Stop signs | COCO 2017 | All 1,803 images that contain a stop sign, split 85/15 by image id |
+| Stop signs inside nuImages | Pseudo-labels from a YOLO26l teacher, confidence ≥ 0.7 | 382 train and 112 val boxes, listed in `pseudo_labels.json` |
+
+The validation set has 3,512 images with 5,507 cones, 5,834 barriers and 441 stop signs.
+
+**I did not relabel BDD100K.** It has one broad `traffic sign` class and no cone or barrier class. Mapping
+`traffic sign` to `stop_sign` would teach the model that every speed-limit and direction sign is a stop sign. I used
+BDD100K only as an intermediate stage, so the backbone sees dashcam imagery before the final fine-tune.
+
+**I pseudo-labelled stop signs in nuImages.** nuImages does not annotate stop signs, so every real stop sign in its
+frames would otherwise be trained as background. My first pass at confidence 0.5 picked up Singapore no-entry signs
+and the backs of signs, which I found by inspecting a sample. I raised the threshold to 0.7 and kept the audit image
+in `results/figures/pseudo_label_stop_signs_sample.jpg`.
+
+## Transfer learning
+
+All runs used 640-px input, batch 16 and 30 epochs on the target set. Per-class columns are mAP50-95.
+
+| Model and starting point | mAP50 | mAP50-95 | Cone | Barrier | Stop sign | Train time |
+|---|---|---|---|---|---|---|
+| YOLO26m, COCO → BDD100K (12 epochs) → target | **0.829** | **0.574** | 0.488 | 0.462 | 0.770 | 1.9 h + 3.5 h |
+| YOLO26m, COCO → target | 0.825 | 0.568 | 0.483 | 0.457 | 0.765 | 3.7 h |
+| YOLO26m, COCO, first 10 modules frozen | 0.803 | 0.549 | 0.420 | 0.439 | 0.787 | 2.4 h |
+| YOLO26m, random initialisation | 0.750 | 0.482 | 0.424 | 0.367 | 0.653 | 3.4 h |
+| YOLO26n, COCO → target | 0.751 | 0.494 | 0.389 | 0.376 | 0.719 | 1.3 h |
+| YOLO26n distilled from the best YOLO26m | 0.748 | 0.486 | 0.390 | 0.377 | 0.690 | 2.2 h |
+| YOLO26l, COCO → target (6-hour budget) | *still training at the time of writing* | | | | | |
+
+What I take from this:
+
+- The BDD100K stage gave about half a point on every class. The gain is small and comes from a single run, so I would
+  not claim it is significant without repeat runs at different seeds.
+- Freezing the backbone hurt small objects most (cones fell from 0.488 to 0.420) but gave the best stop-sign score.
+  That fits COCO already knowing stop signs well. Frozen features stay close to it, while cones at 30 m are a few
+  pixels wide and need features adapted to this domain.
+- The from-scratch model scored 0.101 after its first epoch and was still improving at epoch 30, so 30 epochs
+  understates what it could reach. Under an equal budget, though, pretraining was worth more than an 8.7× larger model.
+- Distillation with Ultralytics' default settings did not help. The distilled nano finished 0.8 points below the
+  plain one. I did not tune the distillation weight or train longer, so this is a result for the defaults, not a
+  verdict on distillation.
+
+## Compression
+
+### Pruning
+
+I pruned the best YOLO26m in two ways, then fine-tuned each with the normal training loop.
+
+**Structured (channel) pruning** uses Torch-Pruning's dependency graph with L2 group-magnitude importance. It removes
+whole channels, so the network really gets smaller. YOLO26's C3k2 and C2PSA blocks split one 1×1 convolution with
+`chunk()`, and the pruner cannot follow channel indices across that split. `scripts/yolo_prune_modules.py` replaces
+each split with two equivalent convolutions first; the largest output change I measured was 8.5e-4. I left the
+detection head and attention blocks unpruned.
+
+**Unstructured pruning** zeros the smallest-magnitude weights across all convolutions. During fine-tuning the mask is
+re-applied after every optimiser step, so pruned weights stay at zero.
+
+![Accuracy against sparsity before fine-tuning, and recovery during fine-tuning](results/figures/pruning.png)
+
+| Variant | Params | GFLOPs | mAP50-95, no fine-tune | mAP50-95, fine-tuned | Fine-tune |
+|---|---|---|---|---|---|
+| YOLO26m baseline | 21.8 M | 75.0 | 0.576 | – | – |
+| 50% of weights zeroed | 10.9 M non-zero | 75.0 | 0.536 | **0.574** | 8 epochs |
+| 30% of channels removed | 13.6 M | 43.7 | 0.000 | 0.549 | 15 epochs |
+| 50% of channels removed | 10.0 M | 31.6 | 0.000 | 0.527 | 15 epochs |
+
+Before fine-tuning, the two methods behave very differently. Unstructured sparsity degrades gradually: 0.572 at 20%,
+0.536 at 50%, then a collapse to 0.230 at 70% and 0.003 at 80%. Structured pruning drops to 0.088 at just 10% and to
+zero from 20% on. A plausible cause is that removing channels breaks the batch-norm statistics of the layers that
+follow, but I did not isolate this. Fine-tuning recovered most of the accuracy; the 30% model reached 0.410 after one
+epoch and 0.549 after fifteen.
+
+The trade-off is where the savings show up. Unstructured sparsity costs no accuracy, but a dense GPU still multiplies
+the zeros, so latency does not change (13.8 ms against 13.6 ms in PyTorch). It only helps when compressed: the gzipped
+checkpoint drops from 38.7 MB to 26.5 MB. Channel pruning removes compute, and TensorRT FP16 latency fell from 3.68 ms
+to 3.00 ms.
+
+### Quantization to INT8 with real runtimes
+
+| Variant | Device | mAP50-95 | Latency, batch 1 | Size |
+|---|---|---|---|---|
+| YOLO26m, TensorRT FP16 | RTX 3060 | 0.576 | 3.68 ms | 44.5 MB |
+| YOLO26m, TensorRT INT8 | RTX 3060 | 0.515 | 2.37 ms | 26.1 MB |
+| 30% pruned, TensorRT FP16 | RTX 3060 | 0.552 | 3.00 ms | 28.5 MB |
+| YOLO26m, PyTorch FP32 | Ryzen 5 5500 | 0.576 | 158 ms | 42.0 MB |
+| YOLO26m, OpenVINO FP32 | Ryzen 5 5500 | 0.575 | 181 ms | 78.1 MB |
+| YOLO26m, ONNX Runtime static INT8 | Ryzen 5 5500 | 0.530 | 256 ms | 21.0 MB |
+| YOLO26m, OpenVINO INT8 (NNCF) | Ryzen 5 5500 | 0.556 | 72 ms | 20.5 MB |
+| **30% pruned, OpenVINO INT8** | Ryzen 5 5500 | **0.543** | **44 ms** | 12.7 MB |
+| YOLO26n, OpenVINO INT8 | Ryzen 5 5500 | 0.489 | 10.6 ms | 3.2 MB |
+
+![CPU latency against accuracy for every export](results/figures/cpu_frontier.png)
+
+Latency is the median model-inference time at batch 1. End-to-end time, which adds image preprocessing and box
+decoding, is 7–10 ms higher on both devices and is listed in the full benchmark.
+
+Two things surprised me. First, the same INT8 idea lost 2, 4.5 or 6 points depending on the toolkit. OpenVINO's NNCF
+calibration kept the most accuracy; ONNX Runtime used min-max calibration and TensorRT used entropy calibration, and
+both lost more. Second, in PyTorch every model took about 13 ms on the GPU at batch 1, the nano included. At that
+batch size Python and kernel-launch overhead dominate, so on a GPU the export runtime matters more than the model size.
+
+### How low can the weights go? INT8 to 2-bit
+
+<!-- LOWBIT -->
+This sweep is running as I write; the numbers follow in the next commit.
+
+### Distillation
+
+I used Ultralytics 8.4's built-in distillation (`distill_model=`), with the best YOLO26m as teacher and YOLO26n as
+student, for 30 epochs. The student reached 0.486 against 0.494 for the same nano trained without a teacher. See the
+note under transfer learning.
+
+## Distance estimation
+
+`scripts/distance.py` gives every detection two range estimates from a pinhole camera model and fuses them:
+
+```text
+known height:  Z = fy · H_real / h_pixels
+ground plane:  Z = fy · h_camera / (y_bottom − cy)     (cones and barriers only; stop signs stand on posts)
+```
+
+Each estimate carries a propagated 1σ error. I assumed ±2 px on box edges, ±15% on object height, ±10 px on the
+horizon row and ±0.1 m on camera height. The two estimates are combined by inverse-variance weighting. Near objects
+therefore lean on the ground-plane estimate, whose error grows with range, and far objects lean on the known-height
+estimate.
+
+**Calibration.** `configs/camera_nuscenes_front.yaml` holds the nominal nuScenes front-camera intrinsics and mounting
+height. I did not have measured object heights, so cone (0.90 m) and barrier (1.12 m) heights are the medians implied
+by about 28,000 labelled boxes under that same calibration (`scripts/calibrate_heights.py`). They are consistent with
+the camera model but not independently measured. The stop-sign height is the 0.75 m sign face. None of the 100,000
+BDD100K label files carries camera intrinsics, so I did not use BDD100K for distance.
+
+**Limits.** No dataset here has ground-truth range, so I cannot report a distance error. The method also assumes flat
+ground and a level camera; a pitching robot moves the horizon row and biases the ground-plane estimate. For a
+different camera, fill in `configs/camera_template.yaml` from a checkerboard calibration before trusting the numbers.
+
+```powershell
+python scripts/distance.py --weights runs/target/m_bdd/weights/best.pt --source <image|folder|list.txt> `
+    --camera configs/camera_nuscenes_front.yaml --out results/distance_demo --device cpu
+```
+
+## Running it on a robot
+
+`scripts/run_robot.py` reads a camera, video, image folder or list. It prints one JSON line per frame with the nearest
+hazard first, and loads any exported variant (`.pt`, TensorRT `.engine`, `.onnx` or an OpenVINO folder).
+
+```powershell
+python scripts/run_robot.py --weights runs/target/m_bdd/weights/best.pt --source 0 --show
+# {"frame": 12, "t_ms": 9.8, "hazards": [{"cls": "traffic_cone", "conf": 0.91, "z_m": 7.4, "sigma_m": 0.5, "x_m": -1.2, ...}]}
+```
+
+## Reproducing the work
+
+### Environment
+
+Python 3.9.13, PyTorch 2.6.0 with CUDA 11.8, Ultralytics 8.4.222, Torch-Pruning 1.6, ONNX Runtime 1.19, OpenVINO
+2025.3 with NNCF 2.18, and TensorRT 10.13 (cu11), on Windows 11.
+
+```powershell
+py -3.9 -m venv .venv
+.venv\Scripts\python -m pip install torch==2.6.0 torchvision==0.21.0 --index-url https://download.pytorch.org/whl/cu118
+.venv\Scripts\python -m pip install -c constraints.txt --extra-index-url https://download.pytorch.org/whl/cu118 -r requirements.txt
+.venv\Scripts\python -m pip install -c constraints.txt --extra-index-url https://pypi.nvidia.com tensorrt-cu11==10.13.0.35
+```
+
+`constraints.txt` pins the CUDA build of PyTorch; without it, some dependencies pull in a CPU-only build.
+
+### Data
+
+```powershell
+python scripts/prepare_bdd100k.py --extract          # archives in data/raw/ -> data/processed/bdd100k_yolo
+python scripts/inspect_bdd100k_camera.py             # confirms BDD100K labels carry no intrinsics
+python scripts/prepare_target.py                      # nuImages parquet + COCO -> data/processed/target_yolo
+python scripts/pseudo_label_stop_signs.py --teacher weights/yolo26l.pt
+python scripts/calibrate_heights.py --labels data/processed/target_yolo/labels/train --write-camera
+```
+
+### Training, compression and benchmarks
+
+```bash
+bash scripts/run_pipeline.sh      # all training runs (about 18 h on an RTX 3060)
+bash scripts/run_phase2.sh        # pruning, exports, distillation, benchmarks, report
+bash scripts/run_large.sh         # YOLO26l on whatever time remains before STOP_AT
+python scripts/quantize_lowbit.py --weights runs/target/m_bdd/weights/best.pt --name base \
+    --data data/processed/target_yolo/data.yaml --bits 8 6 4 3 2 --mixed 4 3 2
+python scripts/make_figures.py
+```
+
+Each queue skips jobs whose outputs already exist, so an interrupted run resumes where it stopped.
+`run_large.sh` uses Ultralytics' `time` mode, which fits the learning-rate schedule to the hours available.
+
+Pruned checkpoints pickle the replacement modules from `yolo_prune_modules.py`. To load them, put `scripts/` on
+`sys.path`; every script in this repository already does.
+
+### Repository layout
+
+| Path | Contents |
+|---|---|
+| `scripts/train_detector.py` | Training for every transfer-learning and distillation run |
+| `scripts/prune.py`, `scripts/yolo_prune_modules.py` | Sensitivity sweep, structured and unstructured pruning with fine-tuning |
+| `scripts/quantize_export.py` | ONNX, ONNX Runtime INT8, OpenVINO FP32/INT8 and TensorRT FP16/INT8 exports |
+| `scripts/quantize_lowbit.py` | Simulated INT8 to 2-bit weight quantization sweep |
+| `scripts/benchmark.py` | mAP, size, gzip size, parameters, GFLOPs and batch-1 latency |
+| `scripts/distance.py`, `scripts/run_robot.py` | Range estimation and the robot-facing JSON loop |
+| `scripts/make_report.py`, `scripts/make_figures.py` | The HTML report and README figures |
+| `configs/` | Camera calibration files |
+| `results/` | Benchmarks, figures, distance demo images, report and slides |
+
+Datasets, checkpoints and training runs are too large for Git and are not included.
+
+## Limitations and what I would do next
+
+- **One seed per run.** Differences under about one point (for example, BDD100K against COCO-only) may be noise.
+- **Distance is unvalidated.** The next step is to record a few hundred frames with a tape-measured cone at known
+  ranges and report the error against range.
+- **Low-bit quantization is simulated.** I measured the accuracy of 4-bit and 2-bit weights, but nothing on this
+  machine runs 4-bit convolutions, so there is no latency number for them. Quantization-aware training is the obvious
+  next experiment for 4-bit.
+- **Barriers are the weakest class** (0.462). The nuImages label covers jersey barriers, fences and plastic walls under
+  one name, which probably limits recall more than the model does.
+- **The stop-sign test set is mostly COCO.** Only 112 validation boxes come from road scenes, so the stop-sign score
+  says more about general photographs than about a robot's view.
+
+## Licences
+
+BDD100K (BSD-3 terms), nuImages (CC BY-NC-SA 4.0, Motional terms), COCO (CC BY 4.0 annotations; images under their
+Flickr terms) and Ultralytics (AGPL-3.0). Because the models were trained on nuImages, they are for non-commercial
+demonstration only.
+
+## Contact
+
+- **Name:** Nethi Kushala Kumar
+- **Phone:** 9900760163
+- **Email:** nethi.kushaal@gmail.com
+- **GitHub:** [not-good-keeper](https://github.com/not-good-keeper)

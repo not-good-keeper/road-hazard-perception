@@ -1,0 +1,58 @@
+{
+ "base_w8": {
+  "model": "base",
+  "weights": "runs/target/m_bdd/weights/best.pt",
+  "bits": 8,
+  "mixed": false,
+  "packed_MB": 20.424212,
+  "mAP50": 0.8290239310478599,
+  "mAP50_95": 0.5754142464008467,
+  "per_class_mAP50_95": {
+   "traffic_cone": 0.49117202786696046,
+   "barrier": 0.46227987858345543,
+   "stop_sign": 0.772790832752124
+  }
+ },
+ "base_fp16": {
+  "model": "base",
+  "weights": "runs/target/m_bdd/weights/best.pt",
+  "bits": 16,
+  "mixed": false,
+  "packed_MB": 40.70353,
+  "mAP50": 0.8301813057548921,
+  "mAP50_95": 0.5759901062421089,
+  "per_class_mAP50_95": {
+   "traffic_cone": 0.49245035454430913,
+   "barrier": 0.46356500681458623,
+   "stop_sign": 0.7719549573674311
+  }
+ },
+ "base_w6": {
+  "model": "base",
+  "weights": "runs/target/m_bdd/weights/best.pt",
+  "bits": 6,
+  "mixed": false,
+  "packed_MB": 15.342308,
+  "mAP50": 0.8179363910998725,
+  "mAP50_95": 0.5560244070489426,
+  "per_class_mAP50_95": {
+   "traffic_cone": 0.4690705409824708,
+   "barrier": 0.441614994092698,
+   "stop_sign": 0.7573876860716593
+  }
+ },
+ "base_w4": {
+  "model": "base",
+  "weights": "runs/target/m_bdd/weights/best.pt",
+  "bits": 4,
+  "mixed": false,
+  "packed_MB": 10.260404,
+  "mAP50": 0.30829076733193256,
+  "mAP50_95": 0.1961392565816161,
+  "per_class_mAP50_95": {
+   "traffic_cone": 0.05467796579240654,
+   "barrier": 0.03636502822862589,
+   "stop_sign": 0.4973747757238159
+  }
+ }
+}

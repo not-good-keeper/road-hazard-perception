@@ -1,0 +1,134 @@
+{
+  "tl_m_coco": {
+    "path": "runs\\target\\m_coco\\weights\\best.pt",
+    "device": "cuda",
+    "format": ".pt",
+    "size_MB": 41.967546463012695,
+    "gzip_MB": 38.67243480682373,
+    "params_M": 21.777514,
+    "nonzero_params_M": 21.777495,
+    "gflops": 74.9727744,
+    "mAP50": 0.8245170226161239,
+    "mAP50_95": 0.5677743289590438,
+    "precision": 0.8362640790202747,
+    "recall": 0.7631636124178102,
+    "per_class_mAP50_95": {
+      "traffic_cone": 0.4828111176251679,
+      "barrier": 0.45658796051707584,
+      "stop_sign": 0.7639239087348874
+    },
+    "latency_inference_ms": 13.48725000000428,
+    "latency_end_to_end_ms": 20.765950000001254,
+    "fps_end_to_end": 48.15575497388463
+  },
+  "tl_m_bdd": {
+    "path": "runs\\target\\m_bdd\\weights\\best.pt",
+    "device": "cuda",
+    "format": ".pt",
+    "size_MB": 41.967546463012695,
+    "gzip_MB": 38.65029811859131,
+    "params_M": 21.777514,
+    "nonzero_params_M": 21.777502,
+    "gflops": 74.9727744,
+    "mAP50": 0.8291624892936061,
+    "mAP50_95": 0.5736342607689927,
+    "precision": 0.8382723492399284,
+    "recall": 0.7702326207346574,
+    "per_class_mAP50_95": {
+      "traffic_cone": 0.48836499826562985,
+      "barrier": 0.46210392913820797,
+      "stop_sign": 0.7704338549031403
+    },
+    "latency_inference_ms": 13.55490000000259,
+    "latency_end_to_end_ms": 21.077749999996342,
+    "fps_end_to_end": 47.443394100422175
+  },
+  "tl_m_freeze10": {
+    "path": "runs\\target\\m_freeze10\\weights\\best.pt",
+    "device": "cuda",
+    "format": ".pt",
+    "size_MB": 41.967546463012695,
+    "gzip_MB": 38.74661159515381,
+    "params_M": 21.777514,
+    "nonzero_params_M": 21.777481,
+    "gflops": 74.9727744,
+    "mAP50": 0.8031216868702854,
+    "mAP50_95": 0.5483867201740555,
+    "precision": 0.8309538692282951,
+    "recall": 0.737554505765062,
+    "per_class_mAP50_95": {
+      "traffic_cone": 0.4201034413609612,
+      "barrier": 0.438840553585779,
+      "stop_sign": 0.7862161655754261
+    },
+    "latency_inference_ms": 13.687799999999584,
+    "latency_end_to_end_ms": 21.29095000000092,
+    "fps_end_to_end": 46.96831282774873
+  },
+  "tl_m_scratch": {
+    "path": "runs\\target\\m_scratch\\weights\\best.pt",
+    "device": "cuda",
+    "format": ".pt",
+    "size_MB": 41.967973709106445,
+    "gzip_MB": 38.53494834899902,
+    "params_M": 21.777514,
+    "nonzero_params_M": 21.777488,
+    "gflops": 74.9727744,
+    "mAP50": 0.7499905401768886,
+    "mAP50_95": 0.48150332838080473,
+    "precision": 0.8123987005198999,
+    "recall": 0.674805483855398,
+    "per_class_mAP50_95": {
+      "traffic_cone": 0.4245641834931132,
+      "barrier": 0.3673372369790583,
+      "stop_sign": 0.6526085646702426
+    },
+    "latency_inference_ms": 13.694549999996752,
+    "latency_end_to_end_ms": 20.94810000001246,
+    "fps_end_to_end": 47.737026269657164
+  },
+  "tl_n_coco": {
+    "path": "runs\\target\\n_coco\\weights\\best.pt",
+    "device": "cuda",
+    "format": ".pt",
+    "size_MB": 5.180295944213867,
+    "gzip_MB": 4.612741470336914,
+    "params_M": 2.534858,
+    "nonzero_params_M": 2.534857,
+    "gflops": 6.0326912,
+    "mAP50": 0.7512373228075577,
+    "mAP50_95": 0.49441264907508853,
+    "precision": 0.7925056999588049,
+    "recall": 0.6873247343127121,
+    "per_class_mAP50_95": {
+      "traffic_cone": 0.3886630234161442,
+      "barrier": 0.3760928786501835,
+      "stop_sign": 0.718482045158938
+    },
+    "latency_inference_ms": 12.67875000000629,
+    "latency_end_to_end_ms": 20.037099999996144,
+    "fps_end_to_end": 49.907421732695475
+  },
+  "tl_n_kd": {
+    "path": "runs\\target\\n_kd\\weights\\best.pt",
+    "device": "cuda",
+    "format": ".pt",
+    "size_MB": 5.180784225463867,
+    "gzip_MB": 4.610085487365723,
+    "params_M": 2.534858,
+    "nonzero_params_M": 2.534858,
+    "gflops": 6.0326912,
+    "mAP50": 0.7479115330316795,
+    "mAP50_95": 0.4851276943182315,
+    "precision": 0.8068051837425297,
+    "recall": 0.6752874895605241,
+    "per_class_mAP50_95": {
+      "traffic_cone": 0.39031885501175634,
+      "barrier": 0.37731679142987334,
+      "stop_sign": 0.6877474365130649
+    },
+    "latency_inference_ms": 12.469600000002856,
+    "latency_end_to_end_ms": 19.792800000004718,
+    "fps_end_to_end": 50.52342265873255
+  }
+}

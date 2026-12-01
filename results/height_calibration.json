@@ -1,0 +1,20 @@
+{
+  "camera": "configs\\camera_nuscenes_front.yaml",
+  "camera_height_m": 1.5,
+  "classes": {
+    "traffic_cone": {
+      "n": 13830,
+      "median_m": 0.899,
+      "p25_m": 0.73,
+      "p75_m": 1.28,
+      "assumed_m": 0.899
+    },
+    "barrier": {
+      "n": 14373,
+      "median_m": 1.116,
+      "p25_m": 0.963,
+      "p75_m": 1.338,
+      "assumed_m": 1.116
+    }
+  }
+}

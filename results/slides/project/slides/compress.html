@@ -1,0 +1,15 @@
+<section id="compress">
+<p class="eyebrow">Compression · measured</p>
+<h2>What each technique buys</h2>
+<table class="cmp rise" style="--i:1">
+<tr><th style="width:30%">Variant</th><th class="num">Params</th><th class="num">GFLOPs</th><th class="num">mAP50-95</th><th class="num">TensorRT GPU</th><th class="num">File</th></tr>
+<tr><td>YOLO26m baseline</td><td class="num">21.8 M</td><td class="num">75.0</td><td class="num">0.574</td><td class="num">3.68 ms</td><td class="num">42.0 MB</td></tr>
+<tr class="hl"><td>50% sparse, fine-tuned</td><td class="num">10.9 M non-zero</td><td class="num">75.0</td><td class="num">0.574</td><td class="num dim">dense speed</td><td class="num">26.5 MB zipped</td></tr>
+<tr class="hl"><td>Channels pruned 30%</td><td class="num">13.6 M</td><td class="num">43.7</td><td class="num">0.549</td><td class="num">3.00 ms</td><td class="num">26.5 MB</td></tr>
+<tr><td>Channels pruned 50%</td><td class="num">10.0 M</td><td class="num">31.6</td><td class="num">0.527</td><td class="num dim">not exported</td><td class="num">19.5 MB</td></tr>
+<tr><td>TensorRT INT8</td><td class="num">21.8 M</td><td class="num">75.0</td><td class="num">0.515</td><td class="num">2.37 ms</td><td class="num">26.1 MB</td></tr>
+<tr><td>YOLO26n, distilled from YOLO26m</td><td class="num">2.5 M</td><td class="num">6.0</td><td class="num">0.485</td><td class="num">1.97 ms INT8</td><td class="num">5.2 MB</td></tr>
+</table>
+<p class="small rise" style="--i:2">Half the weights removed for no accuracy loss. A 30% channel cut removes 42% of the compute for 2.5 points. Distillation did not beat plain YOLO26n here (0.485 against 0.494).</p>
+<aside>All rows scored on the same 3,512 validation images and timed at batch 1 on the RTX 3060. Unstructured sparsity keeps accuracy exactly (0.574) but only shrinks the compressed file: a dense GPU still multiplies the zeros. Channel pruning really removes compute. TensorRT's INT8 calibration cost 6 points on this model, far more than OpenVINO's INT8 on the CPU slide, so on GPU FP16 is the safer choice. In PyTorch every model, nano included, takes about 13 ms per image at batch 1 because Python overhead dominates; the runtime you export to matters more than model size. Distillation used Ultralytics' default settings for 30 epochs and came out 0.9 points below the plain nano model; it would need tuning to pay off.</aside>
+</section>

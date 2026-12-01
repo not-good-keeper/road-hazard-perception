@@ -1,0 +1,13 @@
+<section id="brief">
+<p class="eyebrow">The brief</p>
+<h2>Five requirements, and how we meet each</h2>
+<table class="rise" style="--i:1;font-size:26px">
+<tr><th style="width:40%">Requirement</th><th>Our answer</th></tr>
+<tr><td>Detect cones, barriers and stop signs</td><td>Human-labelled nuImages cones and barriers, plus COCO stop signs</td></tr>
+<tr><td>Never relabel BDD100K “traffic sign”</td><td>BDD100K is a pre-training stage on its own 10 classes only</td></tr>
+<tr><td>Don’t guess the camera calibration</td><td>Published nuScenes intrinsics, a stated 1.5 m mount height, ±1σ on every distance</td></tr>
+<tr><td>YOLO26l preferred, YOLO26m to compare</td><td>YOLO26m runs every experiment; YOLO26l trains last on the GPU time left</td></tr>
+<tr><td>Compare accuracy, size and speed</td><td>About 20 variants benchmarked on the RTX 3060 and the Ryzen 5 CPU</td></tr>
+</table>
+<aside>These come from the project brief and handoff notes. The YOLO26l row is the one place we bend: a full YOLO26l run is about seven hours, so YOLO26m carries the experiments and YOLO26l gets the remaining GPU time at the end.</aside>
+</section>

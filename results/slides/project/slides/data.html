@@ -1,0 +1,11 @@
+<section id="data" class="alt">
+<p class="eyebrow">Data</p>
+<h2>45,000 labelled hazards to learn from</h2>
+<div class="grid3">
+<div class="card cone rise" style="--i:1"><p class="big">20,690</p><p class="label">Traffic cones</p><p class="note">nuImages, human-labelled road scenes from Boston and Singapore</p></div>
+<div class="card barrier rise" style="--i:2"><p class="big">22,230</p><p class="label">Barriers</p><p class="note">nuImages, from jersey barriers to temporary fences</p></div>
+<div class="card stop rise" style="--i:3"><p class="big">2,111</p><p class="label">Stop signs</p><p class="note">1,729 from COCO, plus 382 found in nuImages frames by a YOLO26l teacher at confidence ≥ 0.7</p></div>
+</div>
+<p class="small">Validation: 3,512 images with 5,507 cones, 5,834 barriers and 441 stop signs. 7,787 hazard-free training frames teach the model when to stay quiet.</p>
+<aside>Cones and barriers are human labels from nuImages. Stop signs are rare in nuImages, so COCO supplies most of them, and a YOLO26l teacher pseudo-labelled the stop signs it found in nuImages frames. I checked a sample by eye and raised the threshold to 0.7 after seeing no-entry signs at lower confidence.</aside>
+</section>

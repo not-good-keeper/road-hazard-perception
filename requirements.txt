@@ -1,0 +1,15 @@
+# Python 3.9 environment. Install the CUDA build of PyTorch first (see README) and keep it pinned with
+#   pip install -c constraints.txt --extra-index-url https://download.pytorch.org/whl/cu118 -r requirements.txt
+ultralytics==8.4.222
+torch-pruning==1.6.1
+onnx==1.19.1
+onnxslim==0.1.98
+onnxruntime==1.19.2
+openvino==2025.3.0
+nncf==2.18.0
+pyarrow==21.0.0
+opencv-python==5.1.0.95
+pandas==2.3.3
+matplotlib==3.9.4
+Pillow>=10.0.0
+PyYAML>=6.0.0

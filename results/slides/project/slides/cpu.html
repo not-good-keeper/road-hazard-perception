@@ -1,0 +1,44 @@
+<section id="cpu" class="dark">
+<p class="eyebrow">Deployment on a CPU</p>
+<h2>Compression pays off most on a CPU</h2>
+<div class="split" style="align-items:flex-start;gap:56px">
+<div class="stat rise" style="--i:1;width:420px">
+<p class="big" style="color:var(--orange-dark)">3.6×</p>
+<p class="label" style="font-size:32px;font-weight:600">faster than PyTorch on the CPU</p>
+<p class="small">YOLO26m pruned 30% and quantized to INT8 with OpenVINO: 158 → 44 ms, 42 → 12.7 MB, mAP50-95 0.576 → 0.543.</p>
+<p class="small">YOLO26n INT8 runs at 10.6 ms (about 94 FPS) in 3.2 MB.</p>
+</div>
+<div class="grow">
+<svg class="chart rise" style="--i:2" viewBox="0 0 1120 720" width="1120" height="720" role="img" aria-label="CPU latency against mAP50-95 for each export">
+<line x1="110" x2="1090" y1="544.3" y2="544.3" class="grid"/><text x="94" y="552.3" text-anchor="end" class="tick">0.48</text>
+<line x1="110" x2="1090" y1="372.9" y2="372.9" class="grid"/><text x="94" y="380.9" text-anchor="end" class="tick">0.52</text>
+<line x1="110" x2="1090" y1="201.4" y2="201.4" class="grid"/><text x="94" y="209.4" text-anchor="end" class="tick">0.56</text>
+<line x1="110" x2="1090" y1="30.0" y2="30.0" class="grid"/><text x="94" y="38.0" text-anchor="end" class="tick">0.60</text>
+<text x="165.9" y="674" text-anchor="middle" class="tick">10</text>
+<text x="339.5" y="674" text-anchor="middle" class="tick">20</text>
+<text x="569.1" y="674" text-anchor="middle" class="tick">50</text>
+<text x="742.7" y="674" text-anchor="middle" class="tick">100</text>
+<text x="916.4" y="674" text-anchor="middle" class="tick">200</text>
+<text x="1090.0" y="674" text-anchor="middle" class="tick">400</text>
+<line x1="110" x2="1090" y1="630" y2="630" class="axis"/>
+<text x="600.0" y="716" text-anchor="middle" class="axlabel">CPU latency per image, ms (log scale) · Ryzen 5 5500</text>
+<polyline class="front" points="180.5,505.7 538.2,274.3 660.1,218.6 857.8,132.9"/>
+<circle cx="857.8" cy="132.9" r="10" class="pt"/>
+<text x="840" y="90" text-anchor="end" class="plabel">PyTorch FP32<tspan x="840" dy="28" class="pv">158.3 ms · 0.576</tspan></text>
+<circle cx="891.1" cy="137.1" r="10" class="pt"/>
+<text x="884" y="185" text-anchor="start" class="plabel">OpenVINO FP32<tspan x="884" dy="28" class="pv">180.8 ms · 0.575</tspan></text>
+<circle cx="1027.2" cy="137.1" r="10" class="pt"/>
+<text x="1060" y="40" text-anchor="end" class="plabel">ONNX Runtime FP32<tspan x="1060" dy="28" class="pv">311.3 ms · 0.575</tspan></text>
+<circle cx="978.5" cy="330.0" r="10" class="pt"/>
+<text x="1000" y="378" text-anchor="end" class="plabel">ONNX Runtime INT8<tspan x="1000" dy="28" class="pv">256.3 ms · 0.530</tspan></text>
+<circle cx="660.1" cy="218.6" r="14" class="pt hl"/>
+<text x="636" y="186" text-anchor="end" class="plabel hl">OpenVINO INT8<tspan x="636" dy="28" class="pv">71.9 ms · 0.556</tspan></text>
+<circle cx="538.2" cy="274.3" r="14" class="pt hl"/>
+<text x="560" y="322" text-anchor="start" class="plabel hl">Pruned 30% + OpenVINO INT8<tspan x="560" dy="28" class="pv">44.2 ms · 0.543</tspan></text>
+<circle cx="180.5" cy="505.7" r="14" class="pt hl"/>
+<text x="206" y="500" text-anchor="start" class="plabel hl">YOLO26n + OpenVINO INT8<tspan x="206" dy="28" class="pv">10.6 ms · 0.489</tspan></text>
+</svg>
+</div>
+</div>
+<aside>Each dot is one export of a trained model, timed at batch 1 on the six-core Ryzen 5 5500 and scored on all 3,512 validation images. The dashed line is the trade-off frontier: nothing beats it on both speed and accuracy. Quantization method matters as much as bit width. OpenVINO's NNCF INT8 lost 2 points and ran 2.5 times faster than OpenVINO FP32; ONNX Runtime's static INT8 lost 4.5 points and was barely faster. PyTorch was the fastest FP32 runtime on this CPU, so it is the baseline for the 3.6× figure.</aside>
+</section>

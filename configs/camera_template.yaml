@@ -1,0 +1,12 @@
+# Fill in from your own camera calibration (pixels at the stated resolution).
+fx: null
+fy: null
+cx: null
+cy: null
+width: null
+height: null
+mount_height_m: null   # metres above the ground; null disables ground-plane distance
+object_heights_m:
+  traffic_cone: 0.70
+  barrier: 1.00
+  stop_sign: 0.75

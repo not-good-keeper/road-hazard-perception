@@ -1,0 +1,10 @@
+D:\eric robotics\data\processed\target_yolo\images\val\nu_val_001222.jpg
+D:\eric robotics\data\processed\target_yolo\images\val\nu_val_001939.jpg
+D:\eric robotics\data\processed\target_yolo\images\val\nu_val_002067.jpg
+D:\eric robotics\data\processed\target_yolo\images\val\nu_val_000918.jpg
+D:\eric robotics\data\processed\target_yolo\images\val\nu_val_000841.jpg
+D:\eric robotics\data\processed\target_yolo\images\val\nu_val_000982.jpg
+D:\eric robotics\data\processed\target_yolo\images\val\nu_val_000028.jpg
+D:\eric robotics\data\processed\target_yolo\images\val\nu_val_000092.jpg
+D:\eric robotics\data\processed\target_yolo\images\val\coco_000000002822.jpg
+D:\eric robotics\data\processed\target_yolo\images\val\coco_000000083407.jpg
