@@ -41,9 +41,9 @@ section.dark .small { color: var(--soft-dark); }
 /* cover */
 .hero { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; object-fit: cover; }
 .shade { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; background: linear-gradient(90deg, rgba(22,25,29,0.96) 0%, rgba(22,25,29,0.86) 45%, rgba(22,25,29,0.15) 100%); }
-.cover-body { display: flex; flex-direction: column; gap: 40px; width: 1000px; flex: 1; justify-content: center; }
+.cover-body { position: relative; z-index: 1; display: flex; flex-direction: column; gap: 40px; width: 1000px; flex: 1; justify-content: center; }
 .tags { display: flex; gap: 16px; }
-.tag { font-family: 'IBM Plex Mono', 'Courier New', monospace; font-size: 24px; padding: 8px 20px; border: 2px solid var(--orange-dark); border-radius: 6px; color: var(--paper); }
+.tag { white-space: nowrap; font-family: 'IBM Plex Mono', 'Courier New', monospace; font-size: 24px; padding: 8px 20px; border: 2px solid var(--orange-dark); border-radius: 6px; color: var(--paper); }
 
 /* tables */
 table { font-size: 28px; color: var(--ink); width: 100%; }
@@ -100,7 +100,7 @@ section.dark .card .note { color: var(--soft-dark); }
 @keyframes rise { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: translateY(0px); } }
 
 /* cpu frontier chart */
-.chart { width: 100%; height: auto; overflow: visible; }
+.chart { display: block; height: 560px; width: auto; max-width: 100%; overflow: visible; }
 .chart .grid { stroke: var(--asphalt-2); stroke-width: 2; }
 .chart .axis { stroke: var(--soft-dark); stroke-width: 2; }
 .chart .tick { font-family: 'IBM Plex Mono', 'Courier New', monospace; font-size: 22px; fill: var(--soft-dark); }
@@ -114,3 +114,4 @@ section.dark .card .note { color: var(--soft-dark); }
 .cmp { font-size: 26px; }
 .cmp td, .cmp th { padding: 10px 12px 10px 0; border-bottom: 2px solid var(--paper-2); }
 .dim { color: var(--soft-light); }
+.cmp.tight td, .cmp.tight th { padding-top: 6px; padding-bottom: 6px; }

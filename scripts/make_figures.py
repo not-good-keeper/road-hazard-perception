@@ -105,7 +105,7 @@ def lowbit():
     data = load("results/lowbit/lowbit.json")
     if not data:
         return
-    fig, ax = plt.subplots(figsize=(7.5, 4))
+    fig, ax = plt.subplots(figsize=(10.5, 4))
     names = {"base": ("YOLO26m", ORANGE), "pruned30": ("YOLO26m, 30% pruned", INK), "nano": ("YOLO26n", GREY)}
     for model, (label, color) in names.items():
         for mixed, style in [(False, "o-"), (True, "s--")]:
@@ -114,14 +114,14 @@ def lowbit():
             if len(pts) < 2:
                 continue
             ax.plot([b for b, _ in pts], [m for _, m in pts], style, color=color, ms=5,
-                    label=label + (", first and last layers kept at 8 bits" if mixed else ""))
+                    label=label + (", first conv and head at 8 bits" if mixed else ""))
     ax.set_xscale("log", base=2)
     ax.set_xticks([2, 3, 4, 6, 8, 16])
     ax.set_xticklabels(["2", "3", "4", "6", "8", "16"])
     ax.invert_xaxis()
     ax.set(xlabel="Weight bits (activations stay in floating point)", ylabel="mAP50-95",
            title="Post-training weight quantization, no retraining", ylim=(-0.02, 0.62))
-    ax.legend(frameon=False, fontsize=8.5, loc="lower left")
+    ax.legend(frameon=False, fontsize=8.5, loc="center left", bbox_to_anchor=(1.01, 0.5))
     fig.tight_layout()
     fig.savefig(OUT / "lowbit.png")
     plt.close(fig)

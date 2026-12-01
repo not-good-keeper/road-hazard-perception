@@ -1,12 +1,13 @@
 <section id="robot" class="dark">
 <p class="eyebrow">Deployment</p>
-<h2>Ready for a robot: one command, JSON out</h2>
+<h2>On a robot: one command, JSON out</h2>
 <div class="code rise" style="--i:1">
 <p class="cmt"># any exported model: .pt, TensorRT .engine, .onnx or OpenVINO</p>
-<p>python scripts/run_robot.py --weights trt_int8.engine --source 0 --show</p>
-<p class="cmt"># one line per frame, nearest hazard first</p>
+<p>MODEL=weights/export/pruned30/openvino_int8_openvino_model</p>
+<p>python scripts/run_robot.py --weights $MODEL --source 0</p>
+<p class="cmt"># example output: one line per frame, nearest hazard first</p>
 <p>{"frame": 12, "t_ms": 9.8, "hazards": [{"cls": "traffic_cone", "conf": 0.91, "z_m": 7.4, "sigma_m": 0.5, "x_m": -1.2}]}</p>
 </div>
 <p class="lede rise" style="--i:2">Reads a camera, video, folder or image list. A planner reads stdout; z_m is range ahead, x_m is the lateral offset, and sigma_m says how far to trust each one.</p>
-<aside>The same script runs every exported variant, so moving from the PyTorch model to a TensorRT INT8 engine is a one-flag change.</aside>
+<aside>The same script runs every exported variant, so switching from the PyTorch model to the 44 ms OpenVINO INT8 model is a one-flag change. The JSON line is an example of the format, not a logged measurement.</aside>
 </section>

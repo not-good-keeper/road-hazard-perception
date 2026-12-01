@@ -6,6 +6,6 @@
 <div class="card cone rise" style="--i:2"><p class="label">Traffic cone</p><p class="big">0.488</p><div class="track"><div class="fill cone" style="width:48.8%"></div></div><p class="note">mAP50-95. Recall 0.775. Often tiny: a few pixels wide at 30 m in a 640-px input.</p></div>
 <div class="card barrier rise" style="--i:3"><p class="label">Barrier</p><p class="big">0.462</p><div class="track"><div class="fill barrier" style="width:46.2%"></div></div><p class="note">mAP50-95. Recall 0.681. One label spans jersey barriers, fences and plastic walls.</p></div>
 </div>
-<p class="small">Best model so far: YOLO26m, COCO → BDD100K → target. mAP50 across all classes: 0.829.</p>
+<p class="small">Best model: YOLO26m, COCO → BDD100K → target. mAP50 across all classes: 0.829.</p>
 <aside>mAP50-95 averages over strict box-overlap thresholds, so small objects like distant cones are penalised hardest. Barriers are a broad, inconsistent class in nuImages, which caps recall.</aside>
 </section>

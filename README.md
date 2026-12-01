@@ -22,8 +22,9 @@ Everything ran on one desktop in about 48 hours: an RTX 3060 (12 GB), a six-core
 - **Pruning:** removing half of the individual weights and fine-tuning for 8 epochs kept mAP50-95 at 0.574. Removing
   30% of the channels cut compute from 75.0 to 43.7 GFLOPs and cost 2.5 points.
 - **Quantization:** INT8 *weights* cost nothing (0.576 → 0.575). Most of the INT8 loss I measured comes from
-  quantizing *activations*, and it depends heavily on the toolkit. OpenVINO lost 2 points, ONNX Runtime 4.5 and
-  TensorRT 6.
+  quantizing *activations*, and it depends heavily on the toolkit: OpenVINO lost 2 points, ONNX Runtime 4.5 and
+  TensorRT 6. Below 8 bits, 4-bit weights collapse to 0.196 unless the first convolution and the head stay at 8 bits,
+  which recovers 0.476. 2-bit weights fail completely.
 - **CPU deployment:** the 30%-pruned YOLO26m in OpenVINO INT8 runs in 44 ms per image against 158 ms for PyTorch FP32
   (3.6× faster). The file shrinks from 42 MB to 12.7 MB and mAP50-95 goes from 0.576 to 0.543. YOLO26n in INT8 runs in
   10.6 ms and fits in 3.2 MB.
@@ -142,8 +143,37 @@ batch size Python and kernel-launch overhead dominate, so on a GPU the export ru
 
 ### How low can the weights go? INT8 to 2-bit
 
-<!-- LOWBIT -->
-This sweep is running as I write; the numbers follow in the next commit.
+The INT8 runs above quantize weights and activations together, so I could not tell which part caused the loss. To
+separate them, and to see how far the weights alone can be pushed, `scripts/quantize_lowbit.py` rounds every
+convolution's weights to a signed b-bit grid with one scale per output channel. It picks each channel's clipping range
+to minimise rounding error, keeps activations in floating point, and scores the result with the normal validator.
+Batch-norm is folded into the convolutions first, as a deployment runtime would do. This is simulated quantization:
+it measures accuracy and storage, not speed, because nothing on this machine runs 4-bit or 2-bit convolutions. No
+model was retrained.
+
+| Weight bits | YOLO26m | YOLO26m, first conv and head at 8 bits | 30% pruned | 30% pruned, first conv and head at 8 bits | YOLO26n | Packed size, YOLO26m |
+|---|---|---|---|---|---|---|
+| 16 (reference) | 0.576 | – | 0.552 | – | 0.496 | 40.7 MB |
+| 8 | 0.575 | – | 0.552 | – | 0.495 | 20.4 MB |
+| 6 | 0.556 | – | – | – | – | 15.3 MB |
+| 4 | 0.196 | **0.476** | 0.189 | **0.473** | 0.140 | 10.3 MB |
+| 3 | 0.011 | 0.111 | – | – | – | 7.7 MB |
+| 2 (ternary) | 0.000 | 0.000 | 0.000 | 0.000 | 0.000 | 5.2 MB |
+
+![mAP50-95 against weight bit width](results/figures/lowbit.png)
+
+What this shows:
+
+- **8-bit weights are free** on all three models (at most 0.001 lost). The 2 to 6 points lost by the real INT8
+  runtimes must therefore come from quantizing activations, which is where calibration quality matters.
+- **4 bits is the cliff.** With every layer at 4 bits, YOLO26m keeps only 0.196, and cones and barriers fall to about
+  0.05 while stop signs hold 0.50. Keeping just the first convolution and the head's final prediction layers at 8 bits,
+  under 0.1% of the weights, brings it back to 0.476. The 30%-pruned model behaves the same way and lands at 0.473 in
+  6.2 MB of packed weights, against 42 MB for the original checkpoint.
+- **YOLO26n does not get the same rescue** (0.140 → 0.145). My guess is that its narrow layers have too few channels
+  to absorb 4-bit rounding anywhere, but I have not tested that.
+- **2-bit weights destroy every model**, with or without 8-bit edges. Getting usable accuracy below 4 bits would need
+  quantization-aware training.
 
 ### Distillation
 

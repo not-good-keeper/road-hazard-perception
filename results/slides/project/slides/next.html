@@ -1,11 +1,11 @@
 <section id="next" class="accent">
-<p class="eyebrow">Status, evening of 1 December</p>
-<h2>Done, and what lands next</h2>
+<p class="eyebrow">Next steps</p>
+<h2>What I would do with another week</h2>
 <ul class="todo rise" style="--i:1">
-<li>Done: six training runs, pruning sweep, two pruned models, a 50%-sparse model, distillation</li>
-<li>Done: 20 variants exported and benchmarked across PyTorch, TensorRT, ONNX Runtime and OpenVINO</li>
-<li>Running: YOLO26l on the GPU time left, about 22:40, then benchmarked</li>
-<li>Next: run the 44 ms CPU model on a robot camera feed with <span class="mono">run_robot.py</span></li>
+<li>Check the distance estimates against cones placed at tape-measured ranges</li>
+<li>Quantization-aware training, so 4-bit weights keep their accuracy</li>
+<li>Repeat the key runs with three seeds, to separate real gains from noise</li>
+<li>Tune distillation instead of relying on the default settings</li>
 </ul>
-<aside>Every number in this deck is measured. The large-model row is the only one still running.</aside>
+<aside>Each of these answers a weakness I can see in my own results. Distance has no ground truth yet. 4-bit weights collapse without retraining. Several gaps in the transfer-learning table are under one point. Distillation lost to plain training.</aside>
 </section>

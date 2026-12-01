@@ -342,7 +342,7 @@ def section_distill(best_tl: dict, tl_bench: dict) -> str:
 <p class="eyebrow">Knowledge distillation</p>
 <h2>A small model taught by a big one</h2>
 <p class="lede">The 2.5M-parameter YOLO26n trains twice with the same data and schedule: once on labels alone, once with
-the 21.9M-parameter YOLO26m detector as teacher. During distillation, learned 1×1 projectors align the student's neck
+the 21.8M-parameter YOLO26m detector as teacher. During distillation, learned 1×1 projectors align the student's neck
 features to the teacher's, and a score-weighted L2 loss (weight 6) pulls them together alongside the detection loss.</p>
 {body}
 </div></section>""".format(body=body)
