@@ -1,0 +1,56 @@
+{
+  "large_pt_fp16": {
+    "path": "runs\\target\\l_coco\\weights\\best.pt",
+    "device": "cuda",
+    "format": ".pt",
+    "size_MB": 250.78612518310547,
+    "gzip_MB": 229.61469554901123,
+    "params_M": 26.18097,
+    "nonzero_params_M": 26.18094,
+    "gflops": 93.4959104,
+    "mAP50": 0.8090651449355417,
+    "mAP50_95": 0.5503756970401636,
+    "precision": 0.8377022635641773,
+    "recall": 0.7411510484408644,
+    "per_class_mAP50_95": {
+      "traffic_cone": 0.4714932857573488,
+      "barrier": 0.43632964433015464,
+      "stop_sign": 0.7433041610329874
+    },
+    "latency_inference_ms": 20.775149999998632,
+    "latency_end_to_end_ms": 28.45609999999965,
+    "fps_end_to_end": 35.14185007783963
+  },
+  "large_trt_fp16": {
+    "path": "weights\\export\\large\\trt_fp16.engine",
+    "device": "cuda",
+    "format": ".engine",
+    "size_MB": 53.254090309143066,
+    "gzip_MB": 45.96610736846924,
+    "mAP50": 0.8111678055099497,
+    "mAP50_95": 0.5544021558855216,
+    "precision": 0.837485568446203,
+    "recall": 0.7414494184987858,
+    "per_class_mAP50_95": {
+      "traffic_cone": 0.4774361450908051,
+      "barrier": 0.43751295783195704,
+      "stop_sign": 0.7482573647338029
+    },
+    "latency_inference_ms": 4.635749999998495,
+    "latency_end_to_end_ms": 12.628699999993387,
+    "fps_end_to_end": 79.18471418281563
+  },
+  "large_pt_cpu": {
+    "path": "runs\\target\\l_coco\\weights\\best.pt",
+    "device": "cpu",
+    "format": ".pt",
+    "size_MB": 250.78612518310547,
+    "gzip_MB": 229.61469554901123,
+    "params_M": 26.18097,
+    "nonzero_params_M": 26.18094,
+    "gflops": 93.4959104,
+    "latency_inference_ms": 202.66074999999972,
+    "latency_end_to_end_ms": 211.81540000000254,
+    "fps_end_to_end": 4.721092045243113
+  }
+}

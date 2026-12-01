@@ -68,7 +68,7 @@ All runs used 640-px input, batch 16 and 30 epochs on the target set. Per-class 
 | YOLO26m, random initialisation | 0.750 | 0.482 | 0.424 | 0.367 | 0.653 | 3.4 h |
 | YOLO26n, COCO → target | 0.751 | 0.494 | 0.389 | 0.376 | 0.719 | 1.3 h |
 | YOLO26n distilled from the best YOLO26m | 0.748 | 0.486 | 0.390 | 0.377 | 0.690 | 2.2 h |
-| YOLO26l, COCO → target, stopped at epoch 24 of ~35 | 0.809 | 0.550 | 0.471 | 0.436 | 0.743 | 5.3 h |
+| YOLO26l, COCO → target, stopped at epoch 24 of ~35 | 0.809 | 0.550 | 0.471 | 0.436 | 0.743 | 4.2 h |
 
 What I take from this:
 
@@ -145,8 +145,27 @@ decoding, is 7–10 ms higher on both devices and is listed in the full benchmar
 
 Two things surprised me. First, the same INT8 idea lost 2, 4.5 or 6 points depending on the toolkit. OpenVINO's NNCF
 calibration kept the most accuracy; ONNX Runtime used min-max calibration and TensorRT used entropy calibration, and
-both lost more. Second, in PyTorch every model took about 13 ms on the GPU at batch 1, the nano included. At that
+both lost more. Second, in PyTorch every model from YOLO26n to YOLO26m took 12.5–14.3 ms on the GPU at batch 1. At that
 batch size Python and kernel-launch overhead dominate, so on a GPU the export runtime matters more than the model size.
+
+### Every model at a glance
+
+| Model | Params | GFLOPs at 640 px | Weights, FP16 | mAP50-95 | GPU, PyTorch FP16 | GPU, TensorRT FP16 | CPU, PyTorch FP32 | Train time |
+|---|---|---|---|---|---|---|---|---|
+| YOLO26n | 2.5M | 6.0 | 5.2 MB | 0.494 | 12.5 ms | – | – | 1.3 h |
+| YOLO26m, 30% channels pruned | 13.6M | 43.7 | 26.5 MB | 0.549 | 14.3 ms | 3.00 ms | – | +1.5 h fine-tune |
+| YOLO26m, COCO → BDD100K → target | 21.8M | 75.0 | 42.0 MB | 0.574 | 13.6 ms | 3.68 ms | 158 ms | 1.9 h + 3.5 h |
+| YOLO26l, stopped at epoch 24 | 26.2M | 93.5 | 50.6 MB | 0.550 | 20.8 ms | 4.64 ms | 203 ms | 4.2 h |
+
+All latencies are the median model-inference time at batch 1 over the same 200 validation images, on an RTX 3060
+and a Ryzen 5 5500. The YOLO26l row was timed in a later session with the GPU otherwise idle. Re-timing YOLO26m in
+that same session gave 14.5 ms in PyTorch and 4.40 ms in TensorRT, so the figures drift by up to 0.7 ms between
+sessions. Against those same-session numbers, YOLO26l is 1.4× slower than YOLO26m in PyTorch and 1.05× slower in
+TensorRT, with 1.25× the FLOPs. Its TensorRT FP16 engine scores 0.554, against 0.550 for the PyTorch checkpoint. The
+YOLO26l weights size is for the checkpoint with the optimiser state removed; the raw file I stopped training on is
+251 MB. The full rows, including end-to-end times, are in
+[`results/benchmark/benchmark.md`](results/benchmark/benchmark.md) and
+[`results/benchmark_large/benchmark.md`](results/benchmark_large/benchmark.md).
 
 ### How low can the weights go? INT8 to 2-bit
 
