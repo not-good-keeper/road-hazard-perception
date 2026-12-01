@@ -208,7 +208,8 @@ convolution's weights to a signed b-bit grid with one scale per output channel. 
 to minimise rounding error, keeps activations in floating point, and scores the result with the normal validator.
 Batch-norm is folded into the convolutions first, as a deployment runtime would do. This is simulated quantization:
 it measures accuracy and storage, not speed, because nothing on this machine runs INT4 or 2-bit convolutions
-(TensorRT and OpenVINO offer 4-bit weights for the matrix multiplies in language models, not for convolutions). Every
+(INT4 kernels in bitsandbytes, torchao, TensorRT and OpenVINO target linear layers, the matrix multiplies that
+dominate transformers such as ViTs and language models; YOLO26 is almost entirely convolutions). Every
 row except the last is plain rounding of the trained weights; the last row is the quantization-aware model described
 below.
 
