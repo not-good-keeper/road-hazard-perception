@@ -3,9 +3,9 @@
 <h2>What I would do with another week</h2>
 <ul class="todo rise" style="--i:1">
 <li>Check the distance estimates against cones placed at tape-measured ranges</li>
-<li>Quantization-aware training, so 4-bit weights keep their accuracy</li>
+<li>Quantization-aware training at 3 and 2 bits, with activations quantized too</li>
 <li>Repeat the key runs with three seeds, to separate real gains from noise</li>
 <li>Tune distillation instead of relying on the default settings</li>
 </ul>
-<aside>Each of these answers a weakness I can see in my own results. Distance has no ground truth yet. 4-bit weights collapse without retraining. Several gaps in the transfer-learning table are under one point. Distillation lost to plain training.</aside>
+<aside>Each of these answers a weakness I can see in my own results. Distance has no ground truth yet. QAT rescued 4-bit weights but has not been tried lower or on activations. Several gaps in the transfer-learning table are under one point. Distillation lost to plain training.</aside>
 </section>

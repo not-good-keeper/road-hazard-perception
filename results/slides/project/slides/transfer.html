@@ -15,8 +15,9 @@
 <tr><td>COCO, backbone frozen</td><td class="num">30</td><td class="num">0.803</td><td class="num">0.549</td></tr>
 <tr><td>No pretraining (random weights)</td><td class="num">30</td><td class="num">0.750</td><td class="num">0.482</td></tr>
 <tr class="hl"><td>YOLO26n, COCO → target <span class="small">(8.7× fewer parameters)</span></td><td class="num">30</td><td class="num">0.751</td><td class="num">0.494</td></tr>
+<tr class="dim"><td>YOLO26l, COCO → target <span class="small">(stopped early)</span></td><td class="num">24</td><td class="num">0.809</td><td class="num">0.550</td></tr>
 </table>
 </div>
 </div>
-<aside>Pretraining is worth more than model size: the 2.5M-parameter YOLO26n started from COCO beats the 21.8M-parameter YOLO26m trained from random weights (0.494 against 0.482) after the same 30 epochs, in 1.3 hours instead of 3.4. The from-scratch run scored 0.101 after its first epoch and was still climbing at the end. The BDD100K driving-scene stage added about half a point on every class. Freezing the first 10 modules costs 2.5 points and loses most on small cones, yet scores best on stop signs (0.787), the class COCO already knows.</aside>
+<aside>Pretraining is worth more than model size: the 2.5M-parameter YOLO26n started from COCO beats the 21.8M-parameter YOLO26m trained from random weights (0.494 against 0.482) after the same 30 epochs, in 1.3 hours instead of 3.4. The from-scratch run scored 0.101 after its first epoch and was still climbing at the end. The BDD100K driving-scene stage added about half a point on every class. Freezing the first 10 modules costs 2.5 points and loses most on small cones, yet scores best on stop signs (0.787), the class COCO already knows. YOLO26l got the last GPU hours and I stopped it at epoch 24 for the deadline; at that epoch it was a point behind YOLO26m (0.550 against 0.561), so I can't claim the larger model would have won.</aside>
 </section>

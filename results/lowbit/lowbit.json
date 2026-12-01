@@ -292,5 +292,47 @@
    "barrier": 0.37688134151019265,
    "stop_sign": 0.7191263810572939
   }
+ },
+ "qat_w4": {
+  "model": "qat",
+  "weights": "runs/qat/base_w4_mixed/weights/last.pt",
+  "bits": 4,
+  "mixed": false,
+  "packed_MB": 10.260404,
+  "mAP50": 0.5547063297790155,
+  "mAP50_95": 0.3360358605038073,
+  "per_class_mAP50_95": {
+   "traffic_cone": 0.23494954127079767,
+   "barrier": 0.23270121632700133,
+   "stop_sign": 0.540456823913623
+  }
+ },
+ "qat_w4_mixed": {
+  "model": "qat",
+  "weights": "runs/qat/base_w4_mixed/weights/last.pt",
+  "bits": 4,
+  "mixed": true,
+  "packed_MB": 10.262804,
+  "mAP50": 0.819974718786754,
+  "mAP50_95": 0.5625507982077642,
+  "per_class_mAP50_95": {
+   "traffic_cone": 0.47632806081986495,
+   "barrier": 0.44968869668125366,
+   "stop_sign": 0.7616356371221739
+  }
+ },
+ "qat_fp16": {
+  "model": "qat",
+  "weights": "runs/qat/base_w4_mixed/weights/last.pt",
+  "bits": 16,
+  "mixed": false,
+  "packed_MB": 40.70353,
+  "mAP50": 0.6943505411175174,
+  "mAP50_95": 0.4185189288645757,
+  "per_class_mAP50_95": {
+   "traffic_cone": 0.3195000984310244,
+   "barrier": 0.3185602156931987,
+   "stop_sign": 0.6174964724695039
+  }
  }
 }

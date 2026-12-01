@@ -115,12 +115,16 @@ def lowbit():
                 continue
             ax.plot([b for b, _ in pts], [m for _, m in pts], style, color=color, ms=5,
                     label=label + (", first conv and head at 8 bits" if mixed else ""))
+    qat = data.get("qat_w4_mixed")
+    if qat:
+        ax.scatter([4], [qat["mAP50_95"]], marker="*", s=220, color=RED, zorder=4,
+                   label="YOLO26m, first conv and head at 8 bits,\nafter quantization-aware training")
     ax.set_xscale("log", base=2)
     ax.set_xticks([2, 3, 4, 6, 8, 16])
     ax.set_xticklabels(["2", "3", "4", "6", "8", "16"])
     ax.invert_xaxis()
     ax.set(xlabel="Weight bits (activations stay in floating point)", ylabel="mAP50-95",
-           title="Post-training weight quantization, no retraining", ylim=(-0.02, 0.62))
+           title="Weight quantization: post-training lines, quantization-aware training star", ylim=(-0.02, 0.62))
     ax.legend(frameon=False, fontsize=8.5, loc="center left", bbox_to_anchor=(1.01, 0.5))
     fig.tight_layout()
     fig.savefig(OUT / "lowbit.png")

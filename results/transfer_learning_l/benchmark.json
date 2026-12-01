@@ -1,0 +1,24 @@
+{
+  "tl_l_coco": {
+    "path": "runs\\target\\l_coco\\weights\\best.pt",
+    "device": "cuda",
+    "format": ".pt",
+    "size_MB": 250.78612518310547,
+    "gzip_MB": 229.61469554901123,
+    "params_M": 26.18097,
+    "nonzero_params_M": 26.18094,
+    "gflops": 93.4959104,
+    "mAP50": 0.8090651449355417,
+    "mAP50_95": 0.5503756970401636,
+    "precision": 0.8377022635641773,
+    "recall": 0.7411510484408644,
+    "per_class_mAP50_95": {
+      "traffic_cone": 0.4714932857573488,
+      "barrier": 0.43632964433015464,
+      "stop_sign": 0.7433041610329874
+    },
+    "latency_inference_ms": 38.20724999999214,
+    "latency_end_to_end_ms": 47.44695000000121,
+    "fps_end_to_end": 21.076170333392863
+  }
+}

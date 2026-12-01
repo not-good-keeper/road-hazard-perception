@@ -24,7 +24,8 @@ Everything ran on one desktop in about 48 hours: an RTX 3060 (12 GB), a six-core
 - **Quantization:** INT8 *weights* cost nothing (0.576 → 0.575). Most of the INT8 loss I measured comes from
   quantizing *activations*, and it depends heavily on the toolkit: OpenVINO lost 2 points, ONNX Runtime 4.5 and
   TensorRT 6. Below 8 bits, 4-bit weights collapse to 0.196 unless the first convolution and the head stay at 8 bits,
-  which recovers 0.476. 2-bit weights fail completely.
+  which recovers 0.476. Three short epochs of quantization-aware training then lift that 4-bit model to **0.563**,
+  1.3 points below full precision, in 10.3 MB of packed weights instead of 40.7. 2-bit weights fail completely.
 - **CPU deployment:** the 30%-pruned YOLO26m in OpenVINO INT8 runs in 44 ms per image against 158 ms for PyTorch FP32
   (3.6× faster). The file shrinks from 42 MB to 12.7 MB and mAP50-95 goes from 0.576 to 0.543. YOLO26n in INT8 runs in
   10.6 ms and fits in 3.2 MB.
@@ -67,7 +68,7 @@ All runs used 640-px input, batch 16 and 30 epochs on the target set. Per-class 
 | YOLO26m, random initialisation | 0.750 | 0.482 | 0.424 | 0.367 | 0.653 | 3.4 h |
 | YOLO26n, COCO → target | 0.751 | 0.494 | 0.389 | 0.376 | 0.719 | 1.3 h |
 | YOLO26n distilled from the best YOLO26m | 0.748 | 0.486 | 0.390 | 0.377 | 0.690 | 2.2 h |
-| YOLO26l, COCO → target (6-hour budget) | *still training at the time of writing* | | | | | |
+| YOLO26l, COCO → target, stopped at epoch 24 of ~35 | 0.809 | 0.550 | 0.471 | 0.436 | 0.743 | 5.3 h |
 
 What I take from this:
 
@@ -78,6 +79,12 @@ What I take from this:
   pixels wide and need features adapted to this domain.
 - The from-scratch model scored 0.101 after its first epoch and was still improving at epoch 30, so 30 epochs
   understates what it could reach. Under an equal budget, though, pretraining was worth more than an 8.7× larger model.
+- YOLO26l, the brief's preferred size, does not beat YOLO26m here, but the comparison is not fair to it. It got the
+  last GPU hours of the project, ran in Ultralytics' time-budget mode, and I stopped it at epoch 24 of roughly 35 to
+  meet the deadline, before its learning rate had finished decaying. Even so, at epoch 24 it was about one point
+  behind where YOLO26m (COCO start) stood at the same epoch (0.550 against 0.561), so I have no evidence that the
+  larger model would have pulled ahead on this data. I did not record a clean latency figure for it: its benchmark
+  ran while another job was using the GPU.
 - Distillation with Ultralytics' default settings did not help. The distilled nano finished 0.8 points below the
   plain one. I did not tune the distillation weight or train longer, so this is a result for the defaults, not a
   verdict on distillation.
@@ -159,6 +166,7 @@ model was retrained.
 | 4 | 0.196 | **0.476** | 0.189 | **0.473** | 0.140 | 10.3 MB |
 | 3 | 0.011 | 0.111 | – | – | – | 7.7 MB |
 | 2 (ternary) | 0.000 | 0.000 | 0.000 | 0.000 | 0.000 | 5.2 MB |
+| 4, after quantization-aware training | 0.336 | **0.563** | – | – | – | 10.3 MB |
 
 ![mAP50-95 against weight bit width](results/figures/lowbit.png)
 
@@ -172,8 +180,32 @@ What this shows:
   6.2 MB of packed weights, against 42 MB for the original checkpoint.
 - **YOLO26n does not get the same rescue** (0.140 → 0.145). My guess is that its narrow layers have too few channels
   to absorb 4-bit rounding anywhere, but I have not tested that.
-- **2-bit weights destroy every model**, with or without 8-bit edges. Getting usable accuracy below 4 bits would need
-  quantization-aware training.
+- **2-bit weights destroy every model**, with or without 8-bit edges, without retraining.
+
+#### Quantization-aware training for 4-bit weights
+
+Post-training rounding leaves the network with weights it never saw during training. `scripts/qat.py` fine-tunes the
+best YOLO26m with the 4-bit rounding in the loop: before each forward pass it swaps every convolution's weights for
+their rounded copy (same grid as above, first conv and head at 8 bits), and before the optimiser step it puts the
+full-precision weights back, so gradients computed at the rounded weights update the full-precision copy. This is the
+straight-through estimator, wired into the standard Ultralytics trainer through a batch-start callback and an
+`optimizer_step` override. I ran 3 epochs on a random 60% of the training images with AdamW at a learning rate of
+2e-4, no warm-up and no validation during training, and scored the last checkpoint. It took 1.6 hours, most of it
+sharing the GPU with the YOLO26l run.
+
+| YOLO26m, 4-bit weights, first conv and head at 8 bits | mAP50-95 | Cone | Barrier | Stop sign |
+|---|---|---|---|---|
+| Full precision, for reference | 0.576 | 0.492 | 0.464 | 0.772 |
+| Rounded after training | 0.476 | 0.390 | 0.368 | 0.670 |
+| **After 3 epochs of quantization-aware training** | **0.563** | 0.476 | 0.450 | 0.762 |
+
+Three things stand out. First, the fine-tuned network has stopped being a good full-precision model: with its weights
+left unrounded it scores 0.419, because it has adapted to the 4-bit grid. Second, it only recovers when the layers
+keep the bit widths it trained with; rounding the first conv and head to 4 bits as well gives 0.336. Third, the
+comparison against 0.476 is not perfectly controlled, because the QAT model also got three extra epochs of training.
+Those extra epochs are unlikely to explain an 8.7-point gain on a model that had already converged, but I did not run
+the matching full-precision fine-tune to rule it out. As with the rest of this section, the numbers describe accuracy
+and storage; I have no 4-bit kernel to time.
 
 ### Distillation
 
@@ -254,6 +286,8 @@ bash scripts/run_phase2.sh        # pruning, exports, distillation, benchmarks, 
 bash scripts/run_large.sh         # YOLO26l on whatever time remains before STOP_AT
 python scripts/quantize_lowbit.py --weights runs/target/m_bdd/weights/best.pt --name base \
     --data data/processed/target_yolo/data.yaml --bits 8 6 4 3 2 --mixed 4 3 2
+python scripts/qat.py --weights runs/target/m_bdd/weights/best.pt --data data/processed/target_yolo/data.yaml \n    --bits 4 --keep-edges --epochs 3 --fraction 0.6 --name base_w4_mixed
+python scripts/quantize_lowbit.py --weights runs/qat/base_w4_mixed/weights/last.pt --name qat \n    --data data/processed/target_yolo/data.yaml --bits 4 --mixed 4
 python scripts/make_figures.py
 ```
 
@@ -271,6 +305,7 @@ Pruned checkpoints pickle the replacement modules from `yolo_prune_modules.py`. 
 | `scripts/prune.py`, `scripts/yolo_prune_modules.py` | Sensitivity sweep, structured and unstructured pruning with fine-tuning |
 | `scripts/quantize_export.py` | ONNX, ONNX Runtime INT8, OpenVINO FP32/INT8 and TensorRT FP16/INT8 exports |
 | `scripts/quantize_lowbit.py` | Simulated INT8 to 2-bit weight quantization sweep |
+| `scripts/qat.py` | Quantization-aware fine-tuning for low-bit weights (straight-through estimator) |
 | `scripts/benchmark.py` | mAP, size, gzip size, parameters, GFLOPs and batch-1 latency |
 | `scripts/distance.py`, `scripts/run_robot.py` | Range estimation and the robot-facing JSON loop |
 | `scripts/make_report.py`, `scripts/make_figures.py` | The HTML report and README figures |
@@ -285,8 +320,9 @@ Datasets, checkpoints and training runs are too large for Git and are not includ
 - **Distance is unvalidated.** The next step is to record a few hundred frames with a tape-measured cone at known
   ranges and report the error against range.
 - **Low-bit quantization is simulated.** I measured the accuracy of 4-bit and 2-bit weights, but nothing on this
-  machine runs 4-bit convolutions, so there is no latency number for them. Quantization-aware training is the obvious
-  next experiment for 4-bit.
+  machine runs 4-bit convolutions, so there is no latency number for them. Quantization-aware training brought 4-bit
+  to within 1.3 points of full precision; trying it at 3 and 2 bits, and quantizing activations during training too,
+  are the next experiments.
 - **Barriers are the weakest class** (0.462). The nuImages label covers jersey barriers, fences and plastic walls under
   one name, which probably limits recall more than the model does.
 - **The stop-sign test set is mostly COCO.** Only 112 validation boxes come from road scenes, so the stop-sign score
